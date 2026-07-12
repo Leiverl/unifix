@@ -1,0 +1,174 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TECHNICIAN
+  ADMIN
+}
+
+enum TicketStatus {
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum AssetType {
+  COMPUTER
+  DESK
+  CHAIR
+  PROJECTOR
+  BOARD
+  TABLE
+  EQUIPMENT
+  OTHER
+}
+
+enum AssetStatus {
+  OK
+  DAMAGED
+  MAINTENANCE
+}
+
+enum RoomType {
+  CLASSROOM
+  LABORATORY
+  WORKSHOP
+  OFFICE
+}
+
+model User {
+  id              String           @id @default(cuid())
+  email           String           @unique
+  password        String
+  name            String
+  role            Role             @default(STUDENT)
+  points          Int              @default(0)
+  level           Int              @default(1)
+  badges          String           @default("[]")
+  isActive        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+
+  tickets         Ticket[]
+  assignedTickets Ticket[]         @relation("AssignedTickets")
+  notifications   Notification[]
+  offlineQueue    OfflineQueue[]
+}
+
+model Building {
+  id        String     @id @default(cuid())
+  name      String
+  code      String     @unique
+  floors    Int
+  createdAt DateTime   @default(now())
+
+  classrooms Classroom[]
+}
+
+model Classroom {
+  id         String     @id @default(cuid())
+  name       String
+  buildingId String
+  floor      Int
+  type       RoomType
+  gridWidth  Int        @default(8)
+  gridHeight Int        @default(6)
+  qrCode     String     @unique @default(uuid())
+  createdAt  DateTime   @default(now())
+
+  building   Building   @relation(fields: [buildingId], references: [id])
+  assets     Asset[]
+  tickets    Ticket[]
+}
+
+model Asset {
+  id          String      @id @default(cuid())
+  classroomId String
+  type        AssetType
+  label       String
+  posX        Int
+  posY        Int
+  status      AssetStatus @default(OK)
+  icon        String?
+  createdAt   DateTime    @default(now())
+
+  classroom   Classroom   @relation(fields: [classroomId], references: [id])
+  tickets     Ticket[]
+
+  @@index([classroomId])
+  @@index([type])
+  @@index([status])
+}
+
+model Ticket {
+  id             String        @id @default(cuid())
+  title          String
+  description    String
+  priority       Priority      @default(MEDIUM)
+  status         TicketStatus  @default(OPEN)
+  photoUrl       String?
+  userId         String
+  assetId        String
+  classroomId    String
+  assignedToId   String?
+  resolutionNote String?
+  createdAt      DateTime      @default(now())
+  resolvedAt     DateTime?
+
+  user           User          @relation(fields: [userId], references: [id])
+  asset          Asset         @relation(fields: [assetId], references: [id])
+  classroom      Classroom     @relation(fields: [classroomId], references: [id])
+  assignedTo     User?         @relation("AssignedTickets", fields: [assignedToId], references: [id])
+
+  @@index([status])
+  @@index([priority])
+  @@index([userId])
+  @@index([assignedToId])
+  @@index([classroomId])
+  @@index([createdAt])
+  @@index([status, createdAt])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  body      String
+  type      String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([read])
+  @@index([createdAt])
+}
+
+model OfflineQueue {
+  id        String   @id @default(cuid())
+  userId    String
+  payload   Json
+  status    String   @default("PENDING")
+  createdAt DateTime @default(now())
+  syncedAt  DateTime?
+
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+}

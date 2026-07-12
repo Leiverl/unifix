@@ -1,0 +1,266 @@
+import { useState, useEffect } from 'react'
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native'
+import { useRouter } from 'expo-router'
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import { api } from '../../../lib/api'
+import { colors } from '../../../lib/colors'
+
+interface UserStats {
+  points: number
+  level: number
+  ticketsReported: number
+  badges: { id: string; name: string; icon: string; description?: string }[]
+}
+
+interface User {
+  name: string
+  email: string
+  role: string
+}
+
+export default function ProfileScreen() {
+  const router = useRouter()
+  const [user, setUser] = useState<User | null>(null)
+  const [stats, setStats] = useState<UserStats | null>(null)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    async function load() {
+      try {
+        const stored = await AsyncStorage.getItem('user')
+        if (stored) setUser(JSON.parse(stored))
+        const s = await api.getMyStats()
+        setStats(s)
+      } catch {} finally {
+        setLoading(false)
+      }
+    }
+    load()
+  }, [])
+
+  async function handleLogout() {
+    Alert.alert('Cerrar sesión', '¿Estás seguro?', [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Cerrar sesión',
+        style: 'destructive',
+        onPress: async () => {
+          await AsyncStorage.multiRemove(['token', 'user'])
+          router.replace('/(auth)/login')
+        },
+      },
+    ])
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    )
+  }
+
+  const roleLabels: Record<string, string> = {
+    STUDENT: 'Estudiante',
+    TECHNICIAN: 'Técnico',
+    ADMIN: 'Administrador',
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <View style={styles.profileHeader}>
+        <View style={styles.avatar}>
+          <Text style={styles.avatarText}>
+            {user?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || '?'}
+          </Text>
+        </View>
+        <Text style={styles.name}>{user?.name || 'Usuario'}</Text>
+        <Text style={styles.email}>{user?.email || ''}</Text>
+        <View style={styles.roleBadge}>
+          <Text style={styles.roleText}>{roleLabels[user?.role || ''] || user?.role || 'Estudiante'}</Text>
+        </View>
+      </View>
+
+      <View style={styles.statsGrid}>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{stats?.ticketsReported || 0}</Text>
+          <Text style={styles.statLabel}>Reportes</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{stats?.points || 0}</Text>
+          <Text style={styles.statLabel}>Puntos</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{stats?.level || 1}</Text>
+          <Text style={styles.statLabel}>Nivel</Text>
+        </View>
+        <View style={styles.statCard}>
+          <Text style={styles.statNumber}>{stats?.badges?.length || 0}</Text>
+          <Text style={styles.statLabel}>Insignias</Text>
+        </View>
+      </View>
+
+      {stats?.badges && stats.badges.length > 0 && (
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>🏅 Insignias</Text>
+          <View style={styles.badgesGrid}>
+            {stats.badges.map((b) => (
+              <View key={b.id} style={styles.badgeItem}>
+                <Text style={styles.badgeIcon}>{b.icon || '🏅'}</Text>
+                <Text style={styles.badgeName}>{b.name}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      )}
+
+      <TouchableOpacity style={styles.notifBtn} onPress={() => Alert.alert('Notificaciones', 'Próximamente')}>
+        <Text style={styles.notifBtnText}>🔔 Mis notificaciones</Text>
+      </TouchableOpacity>
+
+      <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
+        <Text style={styles.logoutBtnText}>Cerrar sesión</Text>
+      </TouchableOpacity>
+    </ScrollView>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: colors.background,
+  },
+  center: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: colors.background,
+  },
+  content: {
+    paddingBottom: 40,
+  },
+  profileHeader: {
+    backgroundColor: colors.primaryDark,
+    paddingVertical: 32,
+    alignItems: 'center',
+  },
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  avatarText: {
+    fontSize: 32,
+    fontWeight: '800',
+    color: '#fff',
+  },
+  name: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#fff',
+  },
+  email: {
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 4,
+  },
+  roleBadge: {
+    marginTop: 10,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    paddingHorizontal: 16,
+    paddingVertical: 5,
+    borderRadius: 20,
+  },
+  roleText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: '600',
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    padding: 16,
+    gap: 10,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: 14,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  statNumber: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.primary,
+  },
+  statLabel: {
+    fontSize: 11,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  section: {
+    padding: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: colors.foreground,
+    marginBottom: 12,
+  },
+  badgesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  badgeItem: {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+    width: 80,
+  },
+  badgeIcon: {
+    fontSize: 28,
+  },
+  badgeName: {
+    fontSize: 10,
+    color: colors.muted,
+    marginTop: 4,
+    textAlign: 'center',
+  },
+  notifBtn: {
+    marginHorizontal: 16,
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: colors.border,
+  },
+  notifBtnText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: colors.foreground,
+  },
+  logoutBtn: {
+    marginHorizontal: 16,
+    marginTop: 16,
+    backgroundColor: colors.danger,
+    borderRadius: 12,
+    paddingVertical: 16,
+    alignItems: 'center',
+  },
+  logoutBtnText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '700',
+  },
+})
