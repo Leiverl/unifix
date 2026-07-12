@@ -1,17 +1,11 @@
-FROM node:20-bookworm-slim AS base
+FROM node:20-bullseye-slim AS base
 
 RUN apt-get update \
   && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 
-# Production dependencies
-FROM base AS prod-deps
-WORKDIR /app
-COPY package.json package-lock.json* ./
-RUN npm ci --omit=dev && npm cache clean --force
-
-# Full dependencies for build and prisma generate
-FROM base AS build-deps
+# Full dependencies for build and runtime
+FROM base AS deps
 WORKDIR /app
 COPY package.json package-lock.json* ./
 RUN npm ci && npm cache clean --force
@@ -19,7 +13,7 @@ RUN npm ci && npm cache clean --force
 # Build the application
 FROM base AS builder
 WORKDIR /app
-COPY --from=build-deps /app/node_modules ./node_modules
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN npx prisma generate
 RUN npm run build
@@ -34,10 +28,9 @@ RUN addgroup --system --gid 1001 nodejs
 RUN adduser --system --uid 1001 nestjs
 
 COPY --from=builder /app/dist ./dist
-COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=builder /app/node_modules ./node_modules
 COPY --from=builder /app/package.json ./package.json
 COPY --from=builder /app/prisma ./prisma
-COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 
 USER nestjs
 
