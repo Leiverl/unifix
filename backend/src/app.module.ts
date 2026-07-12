@@ -12,6 +12,7 @@ import { AnalyticsModule } from './modules/analytics/analytics.module';
 import { GamificationModule } from './modules/gamification/gamification.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { QrcodeModule } from './modules/qrcode/qrcode.module';
+import { HealthModule } from './modules/health/health.module';
 
 @Module({
   imports: [
@@ -32,6 +33,7 @@ import { QrcodeModule } from './modules/qrcode/qrcode.module';
     GamificationModule,
     NotificationsModule,
     QrcodeModule,
+    HealthModule,
   ],
 })
 export class AppModule {}

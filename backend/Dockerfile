@@ -31,6 +31,6 @@ COPY --from=builder /app/node_modules/.prisma ./node_modules/.prisma
 
 USER nestjs
 
-EXPOSE 3000
+EXPOSE 3002
 
 CMD ["node", "dist/src/main.js"]
