@@ -2,6 +2,22 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { TicketStatus, Priority } from '@prisma/client';
 
+const ticketSummarySelect = {
+  id: true,
+  title: true,
+  description: true,
+  priority: true,
+  status: true,
+  createdAt: true,
+  resolvedAt: true,
+  resolutionNote: true,
+  photoUrl: true,
+  user: { select: { id: true, name: true, email: true } },
+  asset: { select: { id: true, label: true, type: true, status: true } },
+  classroom: { select: { id: true, name: true } },
+  assignedTo: { select: { id: true, name: true, email: true } },
+} as const;
+
 @Injectable()
 export class TicketsService {
   constructor(private prisma: PrismaService) {}
@@ -14,7 +30,7 @@ export class TicketsService {
         classroomId: filters?.classroomId,
         assignedToId: filters?.assignedToId,
       },
-      include: { user: { select: { id: true, name: true, email: true } }, asset: true, classroom: { include: { building: true } }, assignedTo: { select: { id: true, name: true, email: true } } },
+      select: ticketSummarySelect,
       orderBy: { createdAt: 'desc' },
       take: filters?.limit,
     });
@@ -23,7 +39,7 @@ export class TicketsService {
   findByUser(userId: string) {
     return this.prisma.ticket.findMany({
       where: { userId },
-      include: { asset: true, classroom: { include: { building: true } }, assignedTo: { select: { id: true, name: true, email: true } } },
+      select: ticketSummarySelect,
       orderBy: { createdAt: 'desc' },
     });
   }
@@ -31,7 +47,7 @@ export class TicketsService {
   async findOne(id: string) {
     const ticket = await this.prisma.ticket.findUnique({
       where: { id },
-      include: { user: { select: { id: true, name: true, email: true } }, asset: true, classroom: { include: { building: true } }, assignedTo: { select: { id: true, name: true, email: true } } },
+      select: ticketSummarySelect,
     });
     if (!ticket) throw new NotFoundException('Ticket no encontrado');
     return ticket;

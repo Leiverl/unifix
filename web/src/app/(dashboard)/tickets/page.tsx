@@ -68,16 +68,26 @@ export default function TicketsPage() {
   const managerMode = session ? canManageTickets(session.role) : false
 
   useEffect(() => {
-    const loader = managerMode ? api.getTickets() : api.getMyTickets()
-    loader.then(setTickets).catch(console.error)
-  }, [managerMode])
+    async function load() {
+      try {
+        const ticketPromise = managerMode ? api.getTickets({ limit: 100 }) : api.getMyTickets()
 
-  useEffect(() => {
-    if (session?.role !== 'ADMIN') return
-    api.getUsers()
-      .then((users) => setTechnicians(users.filter((user) => user.role === 'TECHNICIAN')))
-      .catch(console.error)
-  }, [session?.role])
+        if (session?.role === 'ADMIN') {
+          const [ticketData, users] = await Promise.all([ticketPromise, api.getUsers()])
+          setTickets(ticketData)
+          setTechnicians(users.filter((user) => user.role === 'TECHNICIAN'))
+          return
+        }
+
+        const ticketData = await ticketPromise
+        setTickets(ticketData)
+      } catch (error) {
+        console.error(error)
+      }
+    }
+
+    load()
+  }, [managerMode, session?.role])
 
   useEffect(() => {
     setSelectedAssignee(selectedTicket?.assignedTo?.id || '')

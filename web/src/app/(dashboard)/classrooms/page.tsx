@@ -69,12 +69,15 @@ export default function ClassroomsPage() {
 
   const loadClassrooms = useCallback(async () => {
     const data = await api.getClassrooms()
+    const nextSelectedId = data.some((item) => item.id === selectedId) ? selectedId : data[0]?.id || null
     setClassrooms(data)
-    setSelectedId((current) => {
-      if (current && data.some((item) => item.id === current)) return current
-      return data[0]?.id || null
-    })
-  }, [])
+    setSelectedId(nextSelectedId)
+
+    if (nextSelectedId && mapData?.classroom.id !== nextSelectedId) {
+      const firstMap = await api.getClassroomMap(nextSelectedId)
+      syncMapData(firstMap)
+    }
+  }, [mapData?.classroom.id, selectedId, syncMapData])
 
   const loadMap = useCallback(async (classroomId: string) => {
     const data = await api.getClassroomMap(classroomId)
@@ -97,8 +100,9 @@ export default function ClassroomsPage() {
 
   useEffect(() => {
     if (!selectedId) return
+    if (mapData?.classroom.id === selectedId) return
     loadMap(selectedId).catch(console.error)
-  }, [loadMap, selectedId])
+  }, [loadMap, mapData?.classroom.id, selectedId])
 
   const selectedAsset = useMemo(() => mapData?.assets.find((asset) => asset.id === selectedAssetId) || null, [mapData, selectedAssetId])
 
@@ -127,6 +131,10 @@ export default function ClassroomsPage() {
     })
   }
 
+  function updateClassroomCounters(classroomId: string, updater: (counts: ApiClassroom['_count']) => ApiClassroom['_count']) {
+    setClassrooms((current) => current.map((item) => item.id === classroomId ? { ...item, _count: updater(item._count) } : item))
+  }
+
   async function persistLayout(payload: { gridWidth?: number; gridHeight?: number; assets?: Array<{ id: string; posX: number; posY: number }> }, successMessage: string) {
     if (!selectedId) return
 
@@ -137,7 +145,6 @@ export default function ClassroomsPage() {
       const updated = await api.updateClassroomLayout(selectedId, payload)
       syncMapData(updated)
       setLayoutFeedback(successMessage)
-      await loadClassrooms()
     } catch (error) {
       setLayoutFeedback(error instanceof Error ? error.message : 'No se pudo actualizar el layout del aula.')
     } finally {
@@ -162,7 +169,7 @@ export default function ClassroomsPage() {
 
       setTicketFeedback('Incidencia registrada correctamente en este activo.')
       setTicketForm({ title: `Incidencia en ${selectedAsset.label}`, description: '', priority: 'MEDIUM' })
-      await loadClassrooms()
+      updateClassroomCounters(selectedId, (counts) => ({ ...counts, tickets: counts.tickets + 1 }))
     } catch (error) {
       setTicketFeedback(error instanceof Error ? error.message : 'No se pudo registrar la incidencia.')
     } finally {
@@ -217,7 +224,7 @@ export default function ClassroomsPage() {
       appendMapAsset(created)
       setSelectedAssetId(created.id)
       setLayoutFeedback(`${label} agregado en la franja docente.`)
-      await loadClassrooms()
+      updateClassroomCounters(selectedId, (counts) => ({ ...counts, assets: counts.assets + 1, tickets: counts.tickets }))
     } catch (error) {
       setLayoutFeedback(error instanceof Error ? error.message : 'No se pudo crear el activo docente.')
     } finally {
@@ -236,8 +243,9 @@ export default function ClassroomsPage() {
       setMapData((current) => current ? { ...current, assets: current.assets.filter((asset) => asset.id !== selectedAsset.id) } : current)
       setSelectedAssetId(null)
       setLayoutFeedback('Activo eliminado del layout correctamente.')
-      await loadClassrooms()
-      if (selectedId) await loadMap(selectedId)
+      if (selectedId) {
+        updateClassroomCounters(selectedId, (counts) => ({ ...counts, assets: Math.max(0, counts.assets - 1), tickets: counts.tickets }))
+      }
     } catch (error) {
       setLayoutFeedback(error instanceof Error ? error.message : 'No se pudo eliminar el activo.')
     } finally {

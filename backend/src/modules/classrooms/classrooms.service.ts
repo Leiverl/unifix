@@ -6,6 +6,44 @@ import { RoomType } from '@prisma/client';
 export class ClassroomsService {
   constructor(private prisma: PrismaService) {}
 
+  private getClassroomListSelect() {
+    return {
+      id: true,
+      name: true,
+      floor: true,
+      type: true,
+      gridWidth: true,
+      gridHeight: true,
+      qrCode: true,
+      building: { select: { id: true, name: true } },
+      _count: { select: { assets: true, tickets: true } },
+    };
+  }
+
+  private getClassroomMapSelect() {
+    return {
+      id: true,
+      name: true,
+      floor: true,
+      type: true,
+      gridWidth: true,
+      gridHeight: true,
+      assets: {
+        select: {
+          id: true,
+          classroomId: true,
+          type: true,
+          label: true,
+          posX: true,
+          posY: true,
+          status: true,
+          icon: true,
+        },
+        orderBy: [{ posY: 'asc' as const }, { posX: 'asc' as const }],
+      },
+    };
+  }
+
   private validateGrid(gridWidth: number, gridHeight: number) {
     if (gridWidth < 4 || gridWidth > 20 || gridHeight < 4 || gridHeight > 20) {
       throw new BadRequestException('La malla del aula debe mantenerse entre 4x4 y 20x20');
@@ -35,10 +73,7 @@ export class ClassroomsService {
 
   findAll() {
     return this.prisma.classroom.findMany({
-      include: {
-        building: true,
-        _count: { select: { assets: true, tickets: true } },
-      },
+      select: this.getClassroomListSelect(),
       orderBy: { name: 'asc' },
     });
   }
@@ -46,7 +81,10 @@ export class ClassroomsService {
   async findOne(id: string) {
     const classroom = await this.prisma.classroom.findUnique({
       where: { id },
-      include: { building: true, assets: { orderBy: [{ posY: 'asc' }, { posX: 'asc' }] } },
+      select: {
+        ...this.getClassroomMapSelect(),
+        building: { select: { id: true, name: true, code: true, floors: true } },
+      },
     });
     if (!classroom) throw new NotFoundException('Aula no encontrada');
     return classroom;
@@ -55,7 +93,7 @@ export class ClassroomsService {
   async getMap(id: string) {
     const classroom = await this.prisma.classroom.findUnique({
       where: { id },
-      include: { assets: { orderBy: [{ posY: 'asc' }, { posX: 'asc' }] } },
+      select: this.getClassroomMapSelect(),
     });
     if (!classroom) throw new NotFoundException('Aula no encontrada');
     return { classroom, assets: classroom.assets, gridWidth: classroom.gridWidth, gridHeight: classroom.gridHeight };

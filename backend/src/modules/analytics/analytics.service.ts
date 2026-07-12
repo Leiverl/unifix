@@ -69,6 +69,7 @@ export class AnalyticsService {
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
     const tickets = await this.prisma.ticket.findMany({
       where: { createdAt: { gte: since } },
+      select: { createdAt: true, resolvedAt: true },
       orderBy: { createdAt: 'asc' },
     });
 
@@ -86,7 +87,10 @@ export class AnalyticsService {
   }
 
   async getPredictions() {
-    const tickets = await this.prisma.ticket.findMany({ orderBy: { createdAt: 'asc' } });
+    const tickets = await this.prisma.ticket.findMany({
+      select: { createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    });
 
     const byMonth: Record<string, number> = {};
     for (const t of tickets) {
@@ -108,7 +112,13 @@ export class AnalyticsService {
 
   async getTopAssets(limit = 10) {
     const assets = await this.prisma.asset.findMany({
-      include: { _count: { select: { tickets: true } }, classroom: true },
+      select: {
+        id: true,
+        label: true,
+        type: true,
+        classroom: { select: { name: true } },
+        _count: { select: { tickets: true } },
+      },
       orderBy: { tickets: { _count: 'desc' } },
       take: limit,
     });

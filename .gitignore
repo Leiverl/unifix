@@ -17,6 +17,7 @@ test-results/
 .turbo/
 *.tsbuildinfo
 *.log
+AGENTS.md
 .env
 **/.env
 !.env.example
