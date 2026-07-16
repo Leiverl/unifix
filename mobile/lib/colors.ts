@@ -1,24 +1,25 @@
 export const colors = {
-  primary: '#2563eb',
-  primaryDark: '#1e40af',
-  primaryLight: '#dbeafe',
-  secondary: '#f3f4f6',
-  success: '#10b981',
+  primary: '#d97706',
+  primaryDark: '#78350f',
+  primaryLight: '#fef3c7',
+  secondary: '#f0ece7',
+  success: '#059669',
   warning: '#f59e0b',
-  danger: '#ef4444',
-  background: '#f9fafb',
-  foreground: '#111827',
-  muted: '#9ca3af',
-  border: '#e5e7eb',
+  danger: '#e11d48',
+  background: '#f7f4f0',
+  foreground: '#1c1917',
+  muted: '#78716c',
+  border: '#e7e0d8',
   card: '#ffffff',
+  raised: '#f3eee8',
 }
 
 export function statusColor(status: string): string {
   const map: Record<string, string> = {
     OPEN: '#f59e0b',
-    IN_PROGRESS: '#3b82f6',
-    RESOLVED: '#10b981',
-    CLOSED: '#6b7280',
+    IN_PROGRESS: '#b45309',
+    RESOLVED: '#059669',
+    CLOSED: '#78716c',
   }
   return map[status] || '#6b7280'
 }

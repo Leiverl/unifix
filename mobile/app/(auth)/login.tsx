@@ -37,10 +37,14 @@ export default function LoginScreen() {
         <View style={styles.logoContainer}>
           <Text style={styles.logoIcon}>🔧</Text>
           <Text style={styles.logoText}>UniFix TI</Text>
-          <Text style={styles.subtitle}>Reporte de incidentes técnicos</Text>
+          <Text style={styles.subtitle}>Reporte de incidentes tecnicos</Text>
         </View>
 
         <View style={styles.form}>
+          <View style={styles.helperCard}>
+            <Text style={styles.helperTitle}>Acceso rapido</Text>
+            <Text style={styles.helperText}>Entra con tu cuenta y reporta desde QR o seleccion manual.</Text>
+          </View>
           <Text style={styles.label}>Correo electrónico</Text>
           <TextInput
             style={styles.input}
@@ -82,7 +86,7 @@ export default function LoginScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.background,
   },
   inner: {
     flex: 1,
@@ -100,33 +104,60 @@ const styles = StyleSheet.create({
   logoText: {
     fontSize: 36,
     fontWeight: '800',
-    color: '#fff',
+    color: colors.foreground,
     letterSpacing: 1,
   },
   subtitle: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+    color: colors.muted,
     marginTop: 8,
   },
   form: {
     width: '100%',
+    backgroundColor: colors.card,
+    borderRadius: 24,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: colors.border,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.08,
+    shadowRadius: 18,
+    elevation: 3,
+  },
+  helperCard: {
+    backgroundColor: colors.raised,
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 6,
+  },
+  helperTitle: {
+    color: colors.foreground,
+    fontSize: 13,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  helperText: {
+    color: colors.muted,
+    fontSize: 13,
+    lineHeight: 18,
   },
   label: {
-    color: 'rgba(255,255,255,0.8)',
+    color: colors.foreground,
     fontSize: 13,
     fontWeight: '600',
     marginBottom: 6,
     marginTop: 16,
   },
   input: {
-    backgroundColor: 'rgba(255,255,255,0.15)',
+    backgroundColor: colors.raised,
     borderRadius: 12,
     paddingHorizontal: 16,
     paddingVertical: 14,
     fontSize: 16,
-    color: '#fff',
+    color: colors.foreground,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
+    borderColor: colors.border,
   },
   button: {
     backgroundColor: colors.primary,
@@ -136,9 +167,9 @@ const styles = StyleSheet.create({
     marginTop: 32,
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.12,
     shadowRadius: 8,
-    elevation: 6,
+    elevation: 4,
   },
   buttonText: {
     color: '#fff',
@@ -151,10 +182,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 12,
     borderWidth: 1.5,
-    borderColor: 'rgba(255,255,255,0.4)',
+    borderColor: colors.border,
+    backgroundColor: colors.raised,
   },
   outlineButtonText: {
-    color: 'rgba(255,255,255,0.9)',
+    color: colors.foreground,
     fontSize: 16,
     fontWeight: '600',
   },

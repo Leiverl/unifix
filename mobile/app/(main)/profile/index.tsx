@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react'
-import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert, ActivityIndicator } from 'react-native'
+import { View, Text, TouchableOpacity, StyleSheet, ScrollView, Alert } from 'react-native'
 import { useRouter } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from '../../../lib/api'
 import { colors } from '../../../lib/colors'
+import { LoadingState, Screen, ScreenHeader, SurfaceCard } from '../../../components/ui'
 
 interface UserStats {
   points: number
@@ -53,11 +54,7 @@ export default function ProfileScreen() {
   }
 
   if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    )
+    return <LoadingState label="Cargando perfil..." />
   }
 
   const roleLabels: Record<string, string> = {
@@ -67,7 +64,9 @@ export default function ProfileScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <Screen>
+      <ScreenHeader eyebrow="Perfil" title="Tu cuenta" subtitle="Consulta tus puntos, nivel y accesos actuales." />
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.profileHeader}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
@@ -105,10 +104,10 @@ export default function ProfileScreen() {
           <Text style={styles.sectionTitle}>🏅 Insignias</Text>
           <View style={styles.badgesGrid}>
             {stats.badges.map((b) => (
-              <View key={b.id} style={styles.badgeItem}>
+              <SurfaceCard key={b.id} style={styles.badgeItem}>
                 <Text style={styles.badgeIcon}>{b.icon || '🏅'}</Text>
                 <Text style={styles.badgeName}>{b.name}</Text>
-              </View>
+              </SurfaceCard>
             ))}
           </View>
         </View>
@@ -121,7 +120,8 @@ export default function ProfileScreen() {
       <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
         <Text style={styles.logoutBtnText}>Cerrar sesión</Text>
       </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+    </Screen>
   )
 }
 
@@ -130,25 +130,23 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: colors.background,
   },
-  center: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: colors.background,
-  },
   content: {
     paddingBottom: 40,
   },
   profileHeader: {
-    backgroundColor: colors.primaryDark,
+    backgroundColor: colors.card,
     paddingVertical: 32,
     alignItems: 'center',
+    margin: 16,
+    borderRadius: 22,
+    borderWidth: 1,
+    borderColor: colors.border,
   },
   avatar: {
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: colors.primaryLight,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
@@ -156,27 +154,27 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: 32,
     fontWeight: '800',
-    color: '#fff',
+    color: colors.primaryDark,
   },
   name: {
     fontSize: 22,
     fontWeight: '700',
-    color: '#fff',
+    color: colors.foreground,
   },
   email: {
     fontSize: 14,
-    color: 'rgba(255,255,255,0.7)',
+    color: colors.muted,
     marginTop: 4,
   },
   roleBadge: {
     marginTop: 10,
-    backgroundColor: 'rgba(255,255,255,0.2)',
+    backgroundColor: colors.raised,
     paddingHorizontal: 16,
     paddingVertical: 5,
     borderRadius: 20,
   },
   roleText: {
-    color: '#fff',
+    color: colors.foreground,
     fontSize: 13,
     fontWeight: '600',
   },

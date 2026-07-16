@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Tabs, useRouter } from 'expo-router'
-import { Text, ActivityIndicator, View } from 'react-native'
+import { Text } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { colors } from '../../lib/colors'
 import { Role, allowedTabsForRole, defaultTabForRole } from '../../lib/roles'
+import { LoadingState } from '../../components/ui'
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   const icons: Record<string, string> = {
@@ -64,11 +65,7 @@ export default function MainLayout() {
   }, [])
 
   if (loading) {
-    return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background }}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    )
+    return <LoadingState label="Preparando tu espacio..." />
   }
 
   const role = user?.role || 'STUDENT'
@@ -81,12 +78,12 @@ export default function MainLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.muted,
         tabBarStyle: {
-          backgroundColor: '#fff',
+          backgroundColor: colors.card,
           borderTopColor: colors.border,
           borderTopWidth: 1,
-          paddingBottom: 4,
-          paddingTop: 4,
-          height: 56,
+          paddingBottom: 8,
+          paddingTop: 8,
+          height: 64,
         },
         tabBarLabelStyle: {
           fontSize: 10,

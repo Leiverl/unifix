@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react'
-import { View, Text, ScrollView, StyleSheet, RefreshControl, ActivityIndicator } from 'react-native'
+import { RefreshControl, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from '../../../lib/api'
 import { colors, statusColor } from '../../../lib/colors'
-import { Role, canViewAnalytics } from '../../../lib/roles'
+import { Role } from '../../../lib/roles'
+import { EmptyState, LoadingState, MetricCard, Screen, ScreenHeader, SurfaceCard } from '../../../components/ui'
 
 interface KPIs {
   activeTickets: number
@@ -33,13 +34,11 @@ export default function DashboardScreen() {
   const fetchData = useCallback(async () => {
     try {
       const stored = await AsyncStorage.getItem('user')
-      if (stored) {
-        const user = JSON.parse(stored)
-        setRole(user.role || 'STUDENT')
-      }
+      const parsedUser = stored ? JSON.parse(stored) : null
+      const currentRole = parsedUser?.role || 'STUDENT'
+      setRole(currentRole)
 
-      const isManager = role === 'ADMIN' || role === 'TECHNICIAN'
-
+      const isManager = currentRole === 'ADMIN' || currentRole === 'TECHNICIAN'
       const [kpisData, ticketsData] = await Promise.all([
         isManager ? api.getKpis().catch(() => null) : api.getMyStats().catch(() => null),
         isManager ? api.getTickets().catch(() => []) : api.getMyTickets().catch(() => []),
@@ -50,243 +49,115 @@ export default function DashboardScreen() {
           setKpis(kpisData)
         } else {
           setKpis({
-            activeTickets: kpisData.ticketsReported || 0,
-            resolvedToday: 0,
+            activeTickets: kpisData.ticketCount || 0,
+            resolvedToday: kpisData.resolvedCount || 0,
             avgResolutionTime: `${kpisData.points || 0} pts`,
-            urgentPending: 0,
+            urgentPending: kpisData.rank || 0,
             totalAssets: 0,
             totalUsers: 0,
           })
         }
       }
+
       setTickets(Array.isArray(ticketsData) ? ticketsData.slice(0, 5) : [])
-    } catch {} finally {
+    } finally {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [role])
+  }, [])
 
-  useEffect(() => { fetchData() }, [fetchData])
-
-  function onRefresh() {
-    setRefreshing(true)
+  useEffect(() => {
     fetchData()
-  }
+  }, [fetchData])
 
-  function formatDate(dateStr: string) {
-    try {
-      const d = new Date(dateStr)
-      return d.toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })
-    } catch { return dateStr }
-  }
-
-  if (loading) {
-    return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={colors.primary} />
-      </View>
-    )
-  }
+  if (loading) return <LoadingState label="Cargando panorama operativo..." />
 
   const isManager = role === 'ADMIN' || role === 'TECHNICIAN'
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[colors.primary]} />}
+    <Screen
+      scroll
+      contentContainerStyle={styles.content}
     >
-      <View style={styles.headerBar}>
-        <Text style={styles.headerTitle}>UniFix TI</Text>
-        <Text style={styles.headerSub}>FIC - UTMACH</Text>
-      </View>
+      <View>
+        <ScreenHeader
+          eyebrow={isManager ? 'Centro de control' : 'Mi seguimiento'}
+          title={isManager ? 'Estado de la infraestructura' : 'Tus reportes y su avance'}
+          subtitle={isManager ? 'Que falla, donde falla y que tan rapido se resuelve.' : 'Revisa tus tickets, su estado y el avance de soporte.'}
+        />
 
-      <View style={styles.heroSection}>
-        <Text style={styles.heroLabel}>{isManager ? 'Centro de control' : 'Mi seguimiento'}</Text>
-        <Text style={styles.heroTitle}>
-          {isManager ? 'Estado de la infraestructura' : 'Tus reportes y su avance'}
-        </Text>
-        <Text style={styles.heroDesc}>
-          {isManager
-            ? 'Qué falla, dónde falla y qué tan rápido se resuelve.'
-            : 'Qué reportaste, cómo va cada caso y qué activos te generan más incidencias.'}
-        </Text>
-      </View>
-
-      <View style={styles.kpiGrid}>
-        <View style={[styles.kpiCard, { borderLeftColor: '#f59e0b' }]}>
-          <Text style={styles.kpiLabel}>{isManager ? 'Activos' : 'Mis Reportes'}</Text>
-          <Text style={styles.kpiValue}>{kpis?.activeTickets ?? 0}</Text>
-          <Text style={styles.kpiHint}>{isManager ? 'Abiertos + en progreso' : 'Enviados'}</Text>
+        <View style={styles.metricsWrap}>
+          <MetricCard label={isManager ? 'Activos' : 'Mis reportes'} value={kpis?.activeTickets ?? 0} hint={isManager ? 'Abiertos y en progreso' : 'Incidencias registradas'} accent={colors.warning} />
+          <MetricCard label={isManager ? 'Resueltos' : 'Puntos'} value={isManager ? (kpis?.resolvedToday ?? 0) : (kpis?.avgResolutionTime ?? '0 pts')} hint={isManager ? 'Casos cerrados hoy' : 'Acumulados'} accent={colors.success} />
+          <MetricCard label={isManager ? 'Criticos' : 'Ranking'} value={isManager ? (kpis?.urgentPending ?? 0) : `#${kpis?.urgentPending ?? 0}`} hint={isManager ? 'Pendientes de alta urgencia' : 'Posicion actual'} accent={colors.danger} />
         </View>
-        {isManager && (
-          <>
-            <View style={[styles.kpiCard, { borderLeftColor: '#10b981' }]}>
-              <Text style={styles.kpiLabel}>Resueltos</Text>
-              <Text style={styles.kpiValue}>{kpis?.resolvedToday ?? 0}</Text>
-              <Text style={styles.kpiHint}>Cerrados o resueltos</Text>
-            </View>
-            <View style={[styles.kpiCard, { borderLeftColor: '#3b82f6' }]}>
-              <Text style={styles.kpiLabel}>Cierre</Text>
-              <Text style={styles.kpiValue}>{kpis?.avgResolutionTime ?? '0%'}</Text>
-              <Text style={styles.kpiHint}>Ratio de resolución</Text>
-            </View>
-            <View style={[styles.kpiCard, { borderLeftColor: '#ef4444' }]}>
-              <Text style={styles.kpiLabel}>Críticos</Text>
-              <Text style={styles.kpiValue}>{kpis?.urgentPending ?? 0}</Text>
-              <Text style={styles.kpiHint}>Alta urgencia</Text>
-            </View>
-          </>
-        )}
-        {!isManager && (
-          <>
-            <View style={[styles.kpiCard, { borderLeftColor: '#10b981' }]}>
-              <Text style={styles.kpiLabel}>Puntos</Text>
-              <Text style={styles.kpiValue}>{kpis?.avgResolutionTime ?? '0'}</Text>
-              <Text style={styles.kpiHint}>Acumulados</Text>
-            </View>
-            <View style={[styles.kpiCard, { borderLeftColor: '#8b5cf6' }]}>
-              <Text style={styles.kpiLabel}>Nivel</Text>
-              <Text style={styles.kpiValue}>{kpis?.urgentPending ?? 1}</Text>
-              <Text style={styles.kpiHint}>Actual</Text>
-            </View>
-          </>
-        )}
-      </View>
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>{isManager ? 'Tráfico reciente' : 'Mis tickets recientes'}</Text>
-        {tickets.length === 0 ? (
-          <View style={styles.emptySmall}>
-            <Text style={styles.emptyText}>Sin tickets recientes</Text>
-          </View>
-        ) : (
-          tickets.map((ticket) => (
-            <View key={ticket.id} style={styles.ticketRow}>
-              <View style={styles.ticketInfo}>
-                <Text style={styles.ticketTitle} numberOfLines={1}>{ticket.title}</Text>
-                <Text style={styles.ticketMeta}>{ticket.classroom?.name || '—'}</Text>
-              </View>
-              <View style={[styles.statusBadge, { backgroundColor: statusColor(ticket.status) }]}>
-                <Text style={styles.statusText}>{ticket.status.replace('_', ' ')}</Text>
-              </View>
-            </View>
-          ))
-        )}
-      </View>
-
-      {isManager && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>Resumen</Text>
-          <View style={styles.summaryGrid}>
-            <View style={styles.infoCard}>
-              <Text style={styles.infoLabel}>Inventario</Text>
-              <Text style={styles.infoValue}>{kpis?.totalAssets ?? 0}</Text>
-              <Text style={styles.infoHint}>activos trazados</Text>
-            </View>
-            <View style={styles.infoCard}>
-              <Text style={styles.infoLabel}>Usuarios</Text>
-              <Text style={styles.infoValue}>{kpis?.totalUsers ?? 0}</Text>
-              <Text style={styles.infoHint}>operando en la plataforma</Text>
+          <Text style={styles.sectionTitle}>{isManager ? 'Actividad reciente' : 'Mis tickets recientes'}</Text>
+          <SurfaceCard>
+            {tickets.length === 0 ? (
+              <EmptyState icon="📋" title="Sin tickets recientes" description="Cuando existan incidencias activas, apareceran aqui." />
+            ) : (
+              <View style={styles.ticketList}>
+                {tickets.map((ticket, index) => (
+                  <View key={ticket.id} style={[styles.ticketRow, index < tickets.length - 1 ? styles.ticketDivider : null]}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.ticketTitle} numberOfLines={1}>{ticket.title}</Text>
+                      <Text style={styles.ticketMeta}>{ticket.classroom?.name || 'Sin aula asignada'}</Text>
+                    </View>
+                    <View style={[styles.statusBadge, { backgroundColor: statusColor(ticket.status) }]}>
+                      <Text style={styles.statusText}>{ticket.status.replace('_', ' ')}</Text>
+                    </View>
+                  </View>
+                ))}
+              </View>
+            )}
+          </SurfaceCard>
+        </View>
+
+        {isManager ? (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Resumen</Text>
+            <View style={styles.summaryRow}>
+              <SurfaceCard style={styles.summaryCard}>
+                <Text style={styles.summaryLabel}>Inventario</Text>
+                <Text style={styles.summaryValue}>{kpis?.totalAssets ?? 0}</Text>
+                <Text style={styles.summaryHint}>activos trazados</Text>
+              </SurfaceCard>
+              <SurfaceCard style={styles.summaryCard}>
+                <Text style={styles.summaryLabel}>Usuarios</Text>
+                <Text style={styles.summaryValue}>{kpis?.totalUsers ?? 0}</Text>
+                <Text style={styles.summaryHint}>operando en la plataforma</Text>
+              </SurfaceCard>
             </View>
           </View>
-        </View>
-      )}
-
-      <View style={{ height: 32 }} />
-    </ScrollView>
+        ) : null}
+      </View>
+    </Screen>
   )
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: colors.background },
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.background },
-  headerBar: {
-    backgroundColor: colors.primaryDark,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-  },
-  headerTitle: { color: '#fff', fontSize: 22, fontWeight: '800' },
-  headerSub: { color: 'rgba(255,255,255,0.6)', fontSize: 13, marginTop: 2 },
-  heroSection: {
-    backgroundColor: colors.card,
-    padding: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: colors.border,
-  },
-  heroLabel: { fontSize: 11, fontWeight: '700', color: colors.primary, textTransform: 'uppercase', letterSpacing: 1 },
-  heroTitle: { fontSize: 20, fontWeight: '800', color: colors.foreground, marginTop: 8 },
-  heroDesc: { fontSize: 14, color: colors.muted, marginTop: 6, lineHeight: 20 },
-  kpiGrid: {
+  content: { paddingBottom: 32 },
+  metricsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    padding: 12,
-    gap: 10,
-  },
-  kpiCard: {
-    width: '48%',
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 14,
-    borderLeftWidth: 3,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  kpiLabel: { fontSize: 11, fontWeight: '600', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  kpiValue: { fontSize: 24, fontWeight: '800', color: colors.foreground, marginTop: 6 },
-  kpiHint: { fontSize: 11, color: colors.muted, marginTop: 2 },
-  section: {
+    gap: 12,
     paddingHorizontal: 16,
-    marginTop: 16,
+    paddingTop: 16,
   },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: colors.foreground,
-    marginBottom: 12,
-  },
-  ticketRow: {
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 14,
-    marginBottom: 8,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  ticketInfo: { flex: 1, marginRight: 10 },
-  ticketTitle: { fontSize: 14, fontWeight: '600', color: colors.foreground },
-  ticketMeta: { fontSize: 12, color: colors.muted, marginTop: 2 },
-  statusBadge: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 6,
-  },
-  statusText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-  emptySmall: {
-    backgroundColor: colors.card,
-    borderRadius: 10,
-    padding: 24,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  emptyText: { fontSize: 14, color: colors.muted },
-  summaryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 10,
-  },
-  infoCard: {
-    flex: 1,
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  infoLabel: { fontSize: 11, fontWeight: '700', color: colors.muted, textTransform: 'uppercase', letterSpacing: 0.5 },
-  infoValue: { fontSize: 28, fontWeight: '800', color: colors.foreground, marginTop: 4 },
-  infoHint: { fontSize: 12, color: colors.muted, marginTop: 2 },
+  section: { paddingHorizontal: 16, marginTop: 20 },
+  sectionTitle: { fontSize: 17, fontWeight: '700', color: colors.foreground, marginBottom: 12 },
+  ticketList: { gap: 0 },
+  ticketRow: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
+  ticketDivider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+  ticketTitle: { fontSize: 15, fontWeight: '700', color: colors.foreground },
+  ticketMeta: { fontSize: 12, color: colors.muted, marginTop: 4 },
+  statusBadge: { borderRadius: 999, paddingHorizontal: 10, paddingVertical: 6 },
+  statusText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  summaryRow: { flexDirection: 'row', gap: 12 },
+  summaryCard: { flex: 1 },
+  summaryLabel: { fontSize: 11, color: colors.muted, textTransform: 'uppercase', fontWeight: '700', letterSpacing: 1 },
+  summaryValue: { fontSize: 28, fontWeight: '800', color: colors.foreground, marginTop: 8 },
+  summaryHint: { fontSize: 12, color: colors.muted, marginTop: 4 },
 })

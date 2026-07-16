@@ -1,5 +1,6 @@
-const API_URL = 'http://localhost:3002/api'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+
+const API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3002/api'
 
 async function request(path: string, options: RequestInit = {}) {
   const token = await AsyncStorage.getItem('token')
