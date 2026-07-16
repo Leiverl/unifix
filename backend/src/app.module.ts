@@ -1,6 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { PrismaModule } from './prisma/prisma.module';
+import { DatabaseModule } from './database/database.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { UsersModule } from './modules/users/users.module';
 import { BuildingsModule } from './modules/buildings/buildings.module';
@@ -21,7 +21,7 @@ import { HealthModule } from './modules/health/health.module';
       ttl: 60000,
       limit: 100,
     }]),
-    PrismaModule,
+    DatabaseModule,
     AuthModule,
     UsersModule,
     BuildingsModule,

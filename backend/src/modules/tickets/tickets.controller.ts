@@ -3,7 +3,7 @@ import { TicketsService } from './tickets.service';
 import { TicketsGateway } from './tickets.gateway';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
-import { Priority, Role, TicketStatus } from '@prisma/client';
+import { Priority, Role, TicketStatus } from '../../common/enums';
 
 @Controller('tickets')
 @UseGuards(JwtAuthGuard)

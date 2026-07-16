@@ -4,7 +4,7 @@ import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
 import { Response } from 'express';
-import { Role } from '@prisma/client';
+import { Role } from '../../common/enums';
 
 @Controller('qrcode')
 @UseGuards(JwtAuthGuard, RolesGuard)

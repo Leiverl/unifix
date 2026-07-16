@@ -1,32 +1,27 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
-import { Role } from '@prisma/client';
+import { DatabaseService } from '../../database/database.service';
 import * as bcrypt from 'bcrypt';
 
 function parseBadges(value: string) {
-  try {
-    return JSON.parse(value || '[]');
-  } catch {
-    return [];
-  }
+  try { return JSON.parse(value || '[]'); } catch { return []; }
 }
 
 @Injectable()
 export class UsersService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private db: DatabaseService) {}
 
-  findAll() {
-    return this.prisma.user.findMany({
-      select: { id: true, email: true, name: true, role: true, points: true, level: true, badges: true, isActive: true, createdAt: true },
-      orderBy: { createdAt: 'desc' },
-    }).then((users) => users.map((user) => ({ ...user, badges: parseBadges(user.badges) })));
+  async findAll() {
+    const users = await this.db.queryMany(
+      `SELECT id, email, name, role, points, level, badges, "isActive", "createdAt" FROM "User" ORDER BY "createdAt" DESC`,
+    );
+    return users.map((user) => ({ ...user, badges: parseBadges(user.badges) }));
   }
 
   async findOne(id: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id },
-      select: { id: true, email: true, name: true, role: true, points: true, level: true, badges: true, isActive: true, createdAt: true },
-    });
+    const user = await this.db.queryOne(
+      `SELECT id, email, name, role, points, level, badges, "isActive", "createdAt" FROM "User" WHERE id = $1`,
+      [id],
+    );
     if (!user) throw new NotFoundException('Usuario no encontrado');
     return { ...user, badges: parseBadges(user.badges) };
   }
@@ -35,29 +30,52 @@ export class UsersService {
     return this.findOne(id);
   }
 
-  update(id: string, data: { name?: string; email?: string; role?: Role; isActive?: boolean }) {
-    return this.prisma.user.update({ where: { id }, data });
+  async update(id: string, data: { name?: string; email?: string; role?: string; isActive?: boolean }) {
+    const sets: string[] = [];
+    const values: any[] = [];
+    let idx = 1;
+
+    if (data.name !== undefined) { sets.push(`name = $${idx++}`); values.push(data.name); }
+    if (data.email !== undefined) { sets.push(`email = $${idx++}`); values.push(data.email); }
+    if (data.role !== undefined) { sets.push(`role = $${idx++}`); values.push(data.role); }
+    if (data.isActive !== undefined) { sets.push(`"isActive" = $${idx++}`); values.push(data.isActive); }
+
+    if (sets.length === 0) return this.findOne(id);
+
+    values.push(id);
+    return this.db.queryOne(
+      `UPDATE "User" SET ${sets.join(', ')} WHERE id = $${idx} RETURNING id, email, name, role, points, level, badges, "isActive", "createdAt"`,
+      values,
+    );
   }
 
   async updateProfile(id: string, data: { name?: string; email?: string; password?: string }) {
-    const user = await this.prisma.user.findUnique({ where: { id } });
+    const user = await this.db.queryOne('SELECT id FROM "User" WHERE id = $1', [id]);
     if (!user) throw new NotFoundException('Usuario no encontrado');
 
-    const updateData: { name?: string; email?: string; password?: string } = {};
-    if (data.name !== undefined) updateData.name = data.name;
-    if (data.email !== undefined) updateData.email = data.email;
-    if (data.password) updateData.password = await bcrypt.hash(data.password, 10);
+    const sets: string[] = [];
+    const values: any[] = [];
+    let idx = 1;
 
-    const updated = await this.prisma.user.update({
-      where: { id },
-      data: updateData,
-      select: { id: true, email: true, name: true, role: true, points: true, level: true, badges: true, isActive: true, createdAt: true },
-    });
+    if (data.name !== undefined) { sets.push(`name = $${idx++}`); values.push(data.name); }
+    if (data.email !== undefined) { sets.push(`email = $${idx++}`); values.push(data.email); }
+    if (data.password) {
+      const hashed = await bcrypt.hash(data.password, 10);
+      sets.push(`password = $${idx++}`);
+      values.push(hashed);
+    }
 
+    if (sets.length === 0) return this.findOne(id);
+
+    values.push(id);
+    const updated = await this.db.queryOne(
+      `UPDATE "User" SET ${sets.join(', ')} WHERE id = $${idx} RETURNING id, email, name, role, points, level, badges, "isActive", "createdAt"`,
+      values,
+    );
     return { ...updated, badges: parseBadges(updated.badges) };
   }
 
   remove(id: string) {
-    return this.prisma.user.delete({ where: { id } });
+    return this.db.queryOne('DELETE FROM "User" WHERE id = $1 RETURNING id', [id]);
   }
 }

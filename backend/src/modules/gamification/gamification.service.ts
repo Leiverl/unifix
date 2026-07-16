@@ -1,56 +1,65 @@
 import { Injectable } from '@nestjs/common';
-import { PrismaService } from '../../prisma/prisma.service';
+import { DatabaseService } from '../../database/database.service';
 
 function parseBadges(value: string) {
-  try {
-    return JSON.parse(value || '[]');
-  } catch {
-    return [];
-  }
+  try { return JSON.parse(value || '[]'); } catch { return []; }
 }
 
 @Injectable()
 export class GamificationService {
-  constructor(private prisma: PrismaService) {}
+  constructor(private db: DatabaseService) {}
 
   async getLeaderboard() {
-    const users = await this.prisma.user.findMany({
-      where: { isActive: true },
-      select: { id: true, name: true, email: true, points: true, level: true, badges: true, role: true },
-      orderBy: { points: 'desc' },
-      take: 50,
-    });
+    const users = await this.db.queryMany(
+      `SELECT id, name, email, points, level, badges, role FROM "User" WHERE "isActive" = true ORDER BY points DESC LIMIT 50`,
+    );
 
-    const technicianIds = users.filter((user) => user.role === 'TECHNICIAN').map((user) => user.id);
-    const resolvedCounts = technicianIds.length
-      ? await this.prisma.ticket.groupBy({
-          by: ['assignedToId'],
-          where: { assignedToId: { in: technicianIds }, status: { in: ['RESOLVED', 'CLOSED'] } },
-          _count: { _all: true },
-        })
-      : [];
+    const technicianIds = users.filter((u) => u.role === 'TECHNICIAN').map((u) => u.id);
+
+    let resolvedCounts: Map<string, number> = new Map();
+    if (technicianIds.length > 0) {
+      const rows = await this.db.queryMany(
+        `SELECT "assignedToId", COUNT(*)::int as cnt FROM "Ticket"
+         WHERE "assignedToId" = ANY($1::text[]) AND status IN ('RESOLVED', 'CLOSED')
+         GROUP BY "assignedToId"`,
+        [technicianIds],
+      );
+      resolvedCounts = new Map(rows.map((r) => [r.assignedToId, r.cnt]));
+    }
 
     return users.map((u, i) => ({
       rank: i + 1,
       ...u,
       badges: parseBadges(u.badges),
-      ticketsResolved: resolvedCounts.find((entry) => entry.assignedToId === u.id)?._count._all ?? 0,
+      ticketsResolved: resolvedCounts.get(u.id) ?? 0,
     }));
   }
 
   async getMyStats(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, name: true, email: true, points: true, level: true, badges: true, role: true },
-    });
+    const user = await this.db.queryOne(
+      `SELECT id, name, email, points, level, badges, role FROM "User" WHERE id = $1`,
+      [userId],
+    );
 
-    const ticketCount = await this.prisma.ticket.count({ where: { userId } });
-    const resolvedCount = await this.prisma.ticket.count({ where: { userId, status: 'RESOLVED' } });
+    const counts = await this.db.queryOne(
+      `SELECT
+        COUNT(*)::int as "ticketCount",
+        COUNT(*) FILTER (WHERE status = 'RESOLVED')::int as "resolvedCount"
+       FROM "Ticket" WHERE "userId" = $1`,
+      [userId],
+    );
 
-    const rank = await this.prisma.user.count({
-      where: { isActive: true, points: { gt: user?.points || 0 } },
-    });
+    const rank = await this.db.count(
+      `SELECT COUNT(*) + 1 as count FROM "User" WHERE "isActive" = true AND points > (SELECT points FROM "User" WHERE id = $1)`,
+      [userId],
+    );
 
-    return { ...user, badges: parseBadges(user?.badges || '[]'), ticketCount, resolvedCount, rank: rank + 1 };
+    return {
+      ...user,
+      badges: parseBadges(user?.badges || '[]'),
+      ticketCount: counts.ticketCount,
+      resolvedCount: counts.resolvedCount,
+      rank,
+    };
   }
 }

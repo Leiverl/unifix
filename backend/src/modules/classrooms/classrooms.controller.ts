@@ -3,7 +3,7 @@ import { ClassroomsService } from './classrooms.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { Role, RoomType } from '@prisma/client';
+import { Role, RoomType } from '../../common/enums';
 
 @Controller('classrooms')
 @UseGuards(JwtAuthGuard, RolesGuard)

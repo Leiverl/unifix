@@ -3,7 +3,7 @@ import { AssetsService } from './assets.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { RolesGuard } from '../../common/guards/roles.guard';
 import { Roles } from '../../common/decorators/roles.decorator';
-import { Role, AssetType, AssetStatus } from '@prisma/client';
+import { Role, AssetType, AssetStatus } from '../../common/enums';
 
 @Controller('assets')
 @UseGuards(JwtAuthGuard, RolesGuard)
