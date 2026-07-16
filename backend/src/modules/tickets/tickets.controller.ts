@@ -1,6 +1,7 @@
 import { Controller, Get, Post, Put, Patch, Delete, Param, Body, Query, UseGuards, ForbiddenException } from '@nestjs/common';
 import { TicketsService } from './tickets.service';
 import { TicketsGateway } from './tickets.gateway';
+import { NotificationsService } from '../notifications/notifications.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser } from '../../common/decorators/current-user.decorator';
 import { Priority, Role, TicketStatus } from '../../common/enums';
@@ -11,6 +12,7 @@ export class TicketsController {
   constructor(
     private ticketsService: TicketsService,
     private ticketsGateway: TicketsGateway,
+    private notificationsService: NotificationsService,
   ) {}
 
   @Get()
@@ -42,18 +44,31 @@ export class TicketsController {
   }
 
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.ticketsService.findOne(id);
+  async findOne(@Param('id') id: string, @CurrentUser('id') userId: string, @CurrentUser('role') role: Role) {
+    const ticket = await this.ticketsService.findOne(id);
+    if (role === Role.STUDENT && ticket.user?.id !== userId) {
+      throw new ForbiddenException('No tienes permisos para ver este ticket');
+    }
+    return ticket;
   }
 
   @Post()
   async create(
     @Body() data: { title: string; description: string; priority?: Priority; assetId: string; classroomId: string; photoUrl?: string },
     @CurrentUser('id') userId: string,
+    @CurrentUser('name') userName: string,
   ) {
     const ticket = await this.ticketsService.create({ ...data, userId });
     const fullTicket = await this.ticketsService.findOne(ticket.id);
     this.ticketsGateway.emitTicketCreated(fullTicket);
+
+    const managerIds = await this.notificationsService.getActiveUserIdsByRoles([Role.ADMIN, Role.TECHNICIAN]);
+    await this.notificationsService.notifyUsers(managerIds.filter((id) => id !== userId), {
+      title: 'Nuevo ticket registrado',
+      body: `${userName} reportó "${fullTicket.title}" en ${fullTicket.classroom?.name || 'un espacio'}.`,
+      type: 'TICKET_CREATED',
+    });
+
     return fullTicket;
   }
 
@@ -61,6 +76,8 @@ export class TicketsController {
   @Patch(':id')
   async update(
     @Param('id') id: string,
+    @CurrentUser('id') currentUserId: string,
+    @CurrentUser('name') currentUserName: string,
     @CurrentUser('role') role: Role,
     @Body() data: { title?: string; description?: string; priority?: Priority; status?: TicketStatus; assignedToId?: string; resolutionNote?: string; photoUrl?: string },
   ) {
@@ -72,6 +89,48 @@ export class TicketsController {
     const fullTicket = await this.ticketsService.findOne(ticket.id);
     if (data.status === TicketStatus.RESOLVED) this.ticketsGateway.emitTicketResolved(fullTicket);
     else this.ticketsGateway.emitTicketUpdated(fullTicket);
+
+    const notifications: Promise<any>[] = [];
+    const ownerId = fullTicket.user?.id as string | undefined;
+    const assignedToId = fullTicket.assignedTo?.id as string | undefined;
+
+    if (data.assignedToId && assignedToId && assignedToId !== currentUserId) {
+      notifications.push(this.notificationsService.createAndDispatch({
+        userId: assignedToId,
+        title: 'Ticket asignado',
+        body: `${currentUserName} te asignó "${fullTicket.title}".`,
+        type: 'TICKET_ASSIGNED',
+      }));
+    }
+
+    if (data.status === TicketStatus.IN_PROGRESS && ownerId && ownerId !== currentUserId) {
+      notifications.push(this.notificationsService.createAndDispatch({
+        userId: ownerId,
+        title: 'Ticket en atención',
+        body: `Tu ticket "${fullTicket.title}" ya está siendo atendido.`,
+        type: 'TICKET_IN_PROGRESS',
+      }));
+    }
+
+    if (data.status === TicketStatus.RESOLVED && ownerId) {
+      notifications.push(this.notificationsService.createAndDispatch({
+        userId: ownerId,
+        title: 'Ticket resuelto',
+        body: `Tu ticket "${fullTicket.title}" fue marcado como resuelto.`,
+        type: 'TICKET_RESOLVED',
+      }));
+    }
+
+    if (data.status === TicketStatus.CLOSED && ownerId) {
+      notifications.push(this.notificationsService.createAndDispatch({
+        userId: ownerId,
+        title: 'Ticket cerrado',
+        body: `Tu ticket "${fullTicket.title}" fue cerrado.`,
+        type: 'TICKET_CLOSED',
+      }));
+    }
+
+    await Promise.all(notifications);
     return fullTicket;
   }
 

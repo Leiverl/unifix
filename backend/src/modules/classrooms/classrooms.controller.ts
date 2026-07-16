@@ -26,19 +26,19 @@ export class ClassroomsController {
   }
 
   @Post()
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.TECHNICIAN)
   create(@Body() data: { name: string; buildingId: string; floor: number; type: RoomType; gridWidth?: number; gridHeight?: number }) {
     return this.classroomsService.create(data);
   }
 
   @Put(':id')
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.TECHNICIAN)
   update(@Param('id') id: string, @Body() data: { name?: string; floor?: number; type?: RoomType; gridWidth?: number; gridHeight?: number }) {
     return this.classroomsService.update(id, data);
   }
 
   @Put(':id/layout')
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.TECHNICIAN)
   updateLayout(
     @Param('id') id: string,
     @Body() data: { gridWidth?: number; gridHeight?: number; assets?: Array<{ id: string; posX: number; posY: number }> },
@@ -47,7 +47,7 @@ export class ClassroomsController {
   }
 
   @Delete(':id')
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.TECHNICIAN)
   remove(@Param('id') id: string) {
     return this.classroomsService.remove(id);
   }

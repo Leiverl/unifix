@@ -38,7 +38,7 @@ function sortByLabel(a: ApiAsset, b: ApiAsset) {
 
 export default function ClassroomsPage() {
   const session = getSessionUser()
-  const isAdmin = session?.role === 'ADMIN'
+  const canManageSpaces = session?.role === 'ADMIN' || session?.role === 'TECHNICIAN'
   const { toast } = useToast()
 
   const [buildings, setBuildings] = useState<ApiBuilding[]>([])
@@ -95,14 +95,14 @@ export default function ClassroomsPage() {
   }, [loadClassrooms])
 
   useEffect(() => {
-    if (!isAdmin) return
+    if (!canManageSpaces) return
     api.getBuildings()
       .then((items) => {
         setBuildings(items)
         setClassroomForm((current) => ({ ...current, buildingId: current.buildingId || items[0]?.id || '' }))
       })
       .catch(console.error)
-  }, [isAdmin])
+  }, [canManageSpaces])
 
   useEffect(() => {
     if (!selectedId) return
@@ -190,7 +190,7 @@ export default function ClassroomsPage() {
   }
 
   async function moveSelectedAsset(posX: number, posY: number) {
-    if (!isAdmin || !selectedAsset) return
+    if (!canManageSpaces || !selectedAsset) return
     await persistLayout({ assets: [{ id: selectedAsset.id, posX, posY }] }, `Activo movido a columna ${posX}${posY === 0 ? ' en frente docente' : `, fila ${posY}`}.`)
   }
 
@@ -208,7 +208,7 @@ export default function ClassroomsPage() {
   }
 
   async function createTeacherAsset(type: ApiAsset['type'], label: string) {
-    if (!isAdmin || !mapData || !selectedId) return
+    if (!canManageSpaces || !mapData || !selectedId) return
 
     const midpoint = Math.ceil(mapData.gridWidth / 2)
     const preferred = [midpoint, midpoint - 1, midpoint + 1, 1, mapData.gridWidth]
@@ -248,7 +248,7 @@ export default function ClassroomsPage() {
   }
 
   async function removeSelectedAsset() {
-    if (!isAdmin || !selectedAsset || !selectedId) return
+    if (!canManageSpaces || !selectedAsset || !selectedId) return
 
     setSavingLayout(true)
     setLayoutFeedback(null)
@@ -271,7 +271,7 @@ export default function ClassroomsPage() {
   }
 
   async function resizeGrid(deltaWidth: number, deltaHeight: number) {
-    if (!isAdmin || !mapData) return
+    if (!canManageSpaces || !mapData) return
 
     const nextWidth = mapData.gridWidth + deltaWidth
     const nextHeight = mapData.gridHeight + deltaHeight
@@ -283,7 +283,7 @@ export default function ClassroomsPage() {
   }
 
   async function autoArrangeLayout() {
-    if (!isAdmin || !mapData) return
+    if (!canManageSpaces || !mapData) return
 
     const teacherAssets = mapData.assets.filter(isTeacherAsset).sort(sortByLabel)
     const roomAssets = mapData.assets.filter((asset) => !isTeacherAsset(asset)).sort((a, b) => {
@@ -322,7 +322,7 @@ export default function ClassroomsPage() {
   }
 
   async function createClassroom() {
-    if (!isAdmin) return
+    if (!canManageSpaces) return
 
     setSavingClassroom(true)
     setClassroomFeedback(null)
@@ -358,7 +358,7 @@ export default function ClassroomsPage() {
   }
 
   async function deleteCurrentClassroom() {
-    if (!isAdmin || !selectedId) return
+    if (!canManageSpaces || !selectedId) return
 
     setSavingClassroom(true)
     setClassroomFeedback(null)
@@ -420,7 +420,7 @@ export default function ClassroomsPage() {
 
       <section className="grid gap-6 grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)]">
         <div className="space-y-4">
-          {isAdmin && (
+          {canManageSpaces && (
             <Card className="rounded-xl border-border bg-card">
               <CardHeader>
                 <CardTitle className="text-stone-800">Administrar aulas</CardTitle>
@@ -566,7 +566,7 @@ export default function ClassroomsPage() {
                     </Button>
                   )}
 
-                  {isAdmin && (
+                  {canManageSpaces && (
                     <>
                       <Button variant="outline" className="w-full sm:w-auto border-border bg-card text-stone-800" onClick={() => setLayoutMode((current) => !current)}>
                         {layoutMode ? 'Bloquear layout' : 'Editar layout'}
@@ -593,7 +593,7 @@ export default function ClassroomsPage() {
                   gridHeight={mapData.gridHeight}
                   roomType={mapData.classroom.type}
                   selectedAssetId={selectedAssetId}
-                  editable={isAdmin && layoutMode}
+                   editable={canManageSpaces && layoutMode}
                   onSelect={(asset) => {
                     setSelectedAssetId(asset.id)
                     setTicketFeedback(null)
@@ -605,7 +605,7 @@ export default function ClassroomsPage() {
             </CardContent>
           </Card>
 
-          {isAdmin && layoutMode && selectedAsset && (
+          {canManageSpaces && layoutMode && selectedAsset && (
             <Card className="rounded-xl border-warm-200 bg-warm-50">
               <CardContent className="p-4">
                 <div className="flex items-center justify-between gap-3">

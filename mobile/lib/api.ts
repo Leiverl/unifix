@@ -31,5 +31,7 @@ export const api = {
   getUsers: () => request('/users'),
   getNotifications: () => request('/notifications'),
   getUnreadCount: () => request('/notifications/unread-count'),
+  registerPushToken: (token: string, platform: string) => request('/notifications/push-token', { method: 'POST', body: JSON.stringify({ token, platform }) }),
+  removePushToken: (token: string) => request('/notifications/push-token', { method: 'DELETE', body: JSON.stringify({ token }) }),
   classifyTicket: (text: string) => request('/ai-classifier/classify', { method: 'POST', body: JSON.stringify({ text }) }),
 }

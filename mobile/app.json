@@ -6,14 +6,15 @@
     "orientation": "portrait",
     "scheme": "unifix",
     "userInterfaceStyle": "automatic",
-    "splash": { "backgroundColor": "#1e40af" },
+    "splash": { "backgroundColor": "#78350f" },
     "assetBundlePatterns": ["**/*"],
     "ios": { "supportsTablet": true, "bundleIdentifier": "com.unifix.ti" },
-    "android": { "adaptiveIcon": { "backgroundColor": "#1e40af" }, "package": "com.unifix.ti" },
+    "android": { "adaptiveIcon": { "backgroundColor": "#78350f" }, "package": "com.unifix.ti" },
     "plugins": [
       "expo-router",
       ["expo-camera", { "cameraPermission": "UniFix TI necesita acceso a la cámara para escanear códigos QR." }],
-      ["expo-image-picker", { "photosPermission": "UniFix TI necesita acceso a tus fotos para adjuntar evidencia." }]
+       ["expo-image-picker", { "photosPermission": "UniFix TI necesita acceso a tus fotos para adjuntar evidencia." }],
+       ["expo-notifications", { "color": "#d97706" }]
     ]
   }
 }

@@ -18,18 +18,34 @@ export class NotificationsController {
     return this.notificationsService.getUnreadCount(userId);
   }
 
+  @Post('push-token')
+  registerPushToken(
+    @CurrentUser('id') userId: string,
+    @Body() body: { token: string; platform?: string },
+  ) {
+    return this.notificationsService.registerPushToken(userId, body.token, body.platform);
+  }
+
+  @Delete('push-token')
+  removePushToken(
+    @CurrentUser('id') userId: string,
+    @Body() body: { token: string },
+  ) {
+    return this.notificationsService.removePushToken(userId, body.token);
+  }
+
   @Put('read-all')
   markAllAsRead(@CurrentUser('id') userId: string) {
     return this.notificationsService.markAllAsRead(userId);
   }
 
   @Put(':id/read')
-  markAsRead(@Param('id') id: string) {
-    return this.notificationsService.markAsRead(id);
+  markAsRead(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    return this.notificationsService.markAsRead(userId, id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.notificationsService.remove(id);
+  remove(@CurrentUser('id') userId: string, @Param('id') id: string) {
+    return this.notificationsService.remove(userId, id);
   }
 }

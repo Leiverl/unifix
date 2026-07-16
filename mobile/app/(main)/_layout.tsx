@@ -6,6 +6,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { colors } from '../../lib/colors'
 import { Role, allowedTabsForRole, defaultTabForRole } from '../../lib/roles'
 import { LoadingState } from '../../components/ui'
+import { registerDeviceForPush } from '../../lib/push-notifications'
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
   const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
@@ -64,6 +65,11 @@ export default function MainLayout() {
     }
     load()
   }, [])
+
+  useEffect(() => {
+    if (!user) return
+    registerDeviceForPush().catch(() => null)
+  }, [user])
 
   if (loading) {
     return <LoadingState label="Preparando tu espacio..." />

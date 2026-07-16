@@ -22,19 +22,19 @@ export class AssetsController {
   }
 
   @Post()
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.TECHNICIAN)
   create(@Body() data: { classroomId: string; type: AssetType; label: string; posX: number; posY: number; status?: AssetStatus; icon?: string }) {
     return this.assetsService.create(data);
   }
 
   @Put(':id')
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.TECHNICIAN)
   update(@Param('id') id: string, @Body() data: { type?: AssetType; label?: string; posX?: number; posY?: number; status?: AssetStatus; icon?: string }) {
     return this.assetsService.update(id, data);
   }
 
   @Delete(':id')
-  @Roles(Role.ADMIN)
+  @Roles(Role.ADMIN, Role.TECHNICIAN)
   remove(@Param('id') id: string) {
     return this.assetsService.remove(id);
   }

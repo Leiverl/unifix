@@ -5,6 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from '../../../lib/api'
 import { colors } from '../../../lib/colors'
 import { LoadingState, Screen, ScreenHeader, SurfaceCard } from '../../../components/ui'
+import { unregisterDevicePush } from '../../../lib/push-notifications'
 
 interface UserStats {
   points: number
@@ -61,6 +62,7 @@ export default function ProfileScreen() {
         text: 'Cerrar sesión',
         style: 'destructive',
         onPress: async () => {
+          await unregisterDevicePush().catch(() => null)
           await AsyncStorage.multiRemove(['token', 'user'])
           router.replace('/(auth)/login')
         },
