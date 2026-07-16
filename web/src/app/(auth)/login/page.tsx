@@ -6,8 +6,8 @@ import { AlertCircle, ArrowRight, Building2, KeyRound, Radar, ShieldCheck } from
 import { api, saveSession } from '@/lib/api'
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@unifix.com')
-  const [password, setPassword] = useState('123456')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const router = useRouter()
@@ -73,7 +73,7 @@ export default function LoginPage() {
                   <p className="text-[11px] uppercase tracking-wider text-warm-600 font-medium">Acceso</p>
                   <h2 className="mt-1 text-xl font-semibold text-stone-900">Entrar al sistema</h2>
                 </div>
-                <span className="rounded-md bg-warm-50 px-2 py-1 text-[10px] font-medium text-warm-700">Demo</span>
+                <span className="rounded-md bg-warm-50 px-2 py-1 text-[10px] font-medium text-warm-700">Seguro</span>
               </div>
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-4">
@@ -92,7 +92,7 @@ export default function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     className="w-full rounded-lg border border-border bg-raised px-3 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 outline-none transition focus:border-warm-500/50 focus:ring-1 focus:ring-warm-500/30"
-                    placeholder="admin@unifix.com"
+                    placeholder="tu-correo@institucion.edu"
                     required
                   />
                 </div>
@@ -105,7 +105,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="w-full rounded-lg border border-border bg-raised px-3 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 outline-none transition focus:border-warm-500/50 focus:ring-1 focus:ring-warm-500/30"
-                    placeholder="123456"
+                    placeholder="Ingresa tu contraseña"
                     required
                   />
                 </div>
@@ -121,9 +121,8 @@ export default function LoginPage() {
               </form>
 
               <div className="mt-6 rounded-lg border border-border bg-raised p-3 text-xs text-stone-500">
-                <p className="font-medium text-stone-700">Credenciales demo</p>
-                <p className="mt-1"><span className="text-warm-600 font-medium">admin@unifix.com</span> / <span className="text-warm-600 font-medium">123456</span></p>
-                <p><span className="text-warm-600 font-medium">est1@unifix.com</span> / <span className="text-warm-600 font-medium">123456</span></p>
+                <p className="font-medium text-stone-700">Acceso institucional</p>
+                <p className="mt-1 leading-5">Usa tu cuenta activa del sistema. Si no puedes entrar, solicita soporte o restablecimiento al administrador.</p>
               </div>
             </div>
           </div>

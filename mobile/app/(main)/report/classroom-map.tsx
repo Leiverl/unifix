@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { api } from '../../../lib/api'
@@ -56,7 +57,7 @@ export default function ClassroomMapScreen() {
 
       {!mapData ? (
         <View style={styles.bodyPad}>
-          <EmptyState icon="🏫" title="No se pudo cargar el aula" description="Vuelve al paso anterior e intentalo de nuevo." />
+          <EmptyState icon={<Ionicons name="business-outline" size={28} color={colors.muted} />} title="No se pudo cargar el aula" description="Vuelve al paso anterior e intentalo de nuevo." />
         </View>
       ) : (
         <>

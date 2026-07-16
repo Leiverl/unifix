@@ -1,8 +1,9 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { FlatList, RefreshControl, Share, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { api } from '../../../lib/api'
+import { API_URL, api } from '../../../lib/api'
 import { colors } from '../../../lib/colors'
 import { canViewQRCodes } from '../../../lib/roles'
 import { EmptyState, LoadingState, Screen, ScreenHeader, SecondaryButton, SurfaceCard } from '../../../components/ui'
@@ -15,8 +16,6 @@ interface Classroom {
   type: string
   qrCode: string
 }
-
-const PUBLIC_API_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3002/api'
 
 export default function QRCodesScreen() {
   const router = useRouter()
@@ -48,7 +47,7 @@ export default function QRCodesScreen() {
   }, [fetchData])
 
   async function shareQR(classroom: Classroom) {
-    const url = `${PUBLIC_API_URL}/qrcode/${classroom.id}`
+    const url = `${API_URL}/qrcode/${classroom.id}`
     await Share.share({
       message: `QR de ${classroom.name}: ${url}`,
       url,
@@ -77,14 +76,14 @@ export default function QRCodesScreen() {
               <View style={styles.typeBadge}><Text style={styles.typeText}>{item.type}</Text></View>
             </View>
             <View style={styles.qrShell}>
-              <Text style={styles.qrIcon}>⌗</Text>
+              <Ionicons name="qr-code-outline" size={28} color={colors.primaryDark} />
               <Text style={styles.qrLabel}>Codigo QR</Text>
               <Text style={styles.qrId} numberOfLines={1}>{item.qrCode}</Text>
             </View>
             <SecondaryButton label="Compartir QR" onPress={() => shareQR(item)} />
           </SurfaceCard>
         )}
-        ListEmptyComponent={<EmptyState icon="⌗" title="Sin espacios disponibles" description="Cuando existan aulas o laboratorios registrados apareceran aqui." />}
+        ListEmptyComponent={<EmptyState icon={<Ionicons name="qr-code-outline" size={28} color={colors.muted} />} title="Sin espacios disponibles" description="Cuando existan aulas o laboratorios registrados apareceran aqui." />}
       />
     </Screen>
   )

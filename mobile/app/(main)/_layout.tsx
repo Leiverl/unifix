@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { Tabs, useRouter } from 'expo-router'
 import { Text } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -7,17 +8,17 @@ import { Role, allowedTabsForRole, defaultTabForRole } from '../../lib/roles'
 import { LoadingState } from '../../components/ui'
 
 function TabIcon({ name, focused }: { name: string; focused: boolean }) {
-  const icons: Record<string, string> = {
-    dashboard: '📊',
-    report: '📷',
-    'my-tickets': '📋',
-    analytics: '📈',
-    qrcodes: '📱',
-    leaderboard: '🏆',
-    users: '👥',
-    profile: '👤',
+  const icons: Record<string, keyof typeof Ionicons.glyphMap> = {
+    dashboard: 'grid-outline',
+    report: 'scan-outline',
+    'my-tickets': 'document-text-outline',
+    analytics: 'analytics-outline',
+    qrcodes: 'qr-code-outline',
+    leaderboard: 'trophy-outline',
+    users: 'people-outline',
+    profile: 'person-outline',
   }
-  return <Text style={{ fontSize: 20, opacity: focused ? 1 : 0.5 }}>{icons[name] || '•'}</Text>
+  return <Ionicons name={icons[name] || 'ellipse-outline'} size={20} color={focused ? colors.primary : colors.muted} />
 }
 
 interface User {

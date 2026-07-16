@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { api } from '../../../lib/api'
 import { colors } from '../../../lib/colors'
@@ -98,7 +99,7 @@ export default function LeaderboardScreen() {
             <Text style={styles.sectionTitle}>Estudiantes</Text>
           </View>
         }
-        ListEmptyComponent={<EmptyState icon="🏆" title="Aun no hay datos de ranking" description="Cuando existan puntos e insignias veras el tablero aqui." />}
+        ListEmptyComponent={<EmptyState icon={<Ionicons name="trophy-outline" size={28} color={colors.muted} />} title="Aun no hay datos de ranking" description="Cuando existan puntos e insignias veras el tablero aqui." />}
       />
     </Screen>
   )

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import { api } from '../../../lib/api'
@@ -59,7 +60,7 @@ export default function SelectBuildingScreen() {
 
         {!selectedBuilding ? (
           buildings.length === 0 ? (
-            <EmptyState icon="🏢" title="Sin edificios disponibles" description="No se encontraron edificios con aulas configuradas." />
+            <EmptyState icon={<Ionicons name="business-outline" size={28} color={colors.muted} />} title="Sin edificios disponibles" description="No se encontraron edificios con aulas configuradas." />
           ) : (
             buildings.map((b) => (
               <TouchableOpacity key={b.id} onPress={() => setSelectedBuilding(b)} style={styles.itemWrap}>
@@ -72,7 +73,7 @@ export default function SelectBuildingScreen() {
           )
         ) : selectedFloor === null ? (
           floors.length === 0 ? (
-            <EmptyState icon="🪜" title="Sin pisos disponibles" description="Este edificio no tiene aulas disponibles para seleccion manual." />
+            <EmptyState icon={<Ionicons name="layers-outline" size={28} color={colors.muted} />} title="Sin pisos disponibles" description="Este edificio no tiene aulas disponibles para seleccion manual." />
           ) : (
             floors.map((f) => (
               <TouchableOpacity key={f.number} onPress={() => setSelectedFloor(f.number)} style={styles.itemWrap}>
@@ -84,7 +85,7 @@ export default function SelectBuildingScreen() {
             ))
           )
         ) : classrooms.length === 0 ? (
-          <EmptyState icon="🏫" title="Sin aulas en este piso" description="Prueba con otro nivel o vuelve a escanear el QR del aula." />
+          <EmptyState icon={<Ionicons name="school-outline" size={28} color={colors.muted} />} title="Sin aulas en este piso" description="Prueba con otro nivel o vuelve a escanear el QR del aula." />
         ) : (
           classrooms.map((c) => (
             <TouchableOpacity key={c.id} onPress={() => router.push({ pathname: '/(main)/report/classroom-map', params: { classroomId: c.id } })} style={styles.itemWrap}>

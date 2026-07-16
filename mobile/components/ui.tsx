@@ -53,10 +53,10 @@ export function LoadingState({ label = 'Cargando...' }: { label?: string }) {
   )
 }
 
-export function EmptyState({ icon, title, description }: { icon?: string; title: string; description?: string }) {
+export function EmptyState({ icon, title, description }: { icon?: ReactNode; title: string; description?: string }) {
   return (
     <View style={styles.emptyState}>
-      {icon ? <Text style={styles.emptyIcon}>{icon}</Text> : null}
+      {icon ? <View style={styles.emptyIconWrap}>{icon}</View> : null}
       <Text style={styles.emptyTitle}>{title}</Text>
       {description ? <Text style={styles.emptyDescription}>{description}</Text> : null}
     </View>
@@ -134,7 +134,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     alignItems: 'center',
   },
-  emptyIcon: { fontSize: 34, marginBottom: 12 },
+  emptyIconWrap: { marginBottom: 12 },
   emptyTitle: { fontSize: 16, fontWeight: '700', color: colors.foreground, textAlign: 'center' },
   emptyDescription: { fontSize: 13, color: colors.muted, marginTop: 6, textAlign: 'center', lineHeight: 18 },
   primaryButton: {

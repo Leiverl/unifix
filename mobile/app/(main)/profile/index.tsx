@@ -19,10 +19,19 @@ interface User {
   role: string
 }
 
+interface NotificationItem {
+  id: string
+  title: string
+  body: string
+  read: boolean
+}
+
 export default function ProfileScreen() {
   const router = useRouter()
   const [user, setUser] = useState<User | null>(null)
   const [stats, setStats] = useState<UserStats | null>(null)
+  const [notifications, setNotifications] = useState<NotificationItem[]>([])
+  const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -30,8 +39,14 @@ export default function ProfileScreen() {
       try {
         const stored = await AsyncStorage.getItem('user')
         if (stored) setUser(JSON.parse(stored))
-        const s = await api.getMyStats()
+        const [s, unread, recent] = await Promise.all([
+          api.getMyStats(),
+          api.getUnreadCount().catch(() => ({ count: 0 })),
+          api.getNotifications().catch(() => []),
+        ])
         setStats(s)
+        setUnreadCount(unread.count || 0)
+        setNotifications(Array.isArray(recent) ? recent.slice(0, 3) : [])
       } catch {} finally {
         setLoading(false)
       }
@@ -101,7 +116,7 @@ export default function ProfileScreen() {
 
       {stats?.badges && stats.badges.length > 0 && (
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>🏅 Insignias</Text>
+          <Text style={styles.sectionTitle}>Insignias</Text>
           <View style={styles.badgesGrid}>
             {stats.badges.map((b) => (
               <SurfaceCard key={b.id} style={styles.badgeItem}>
@@ -113,9 +128,27 @@ export default function ProfileScreen() {
         </View>
       )}
 
-      <TouchableOpacity style={styles.notifBtn} onPress={() => Alert.alert('Notificaciones', 'Próximamente')}>
-        <Text style={styles.notifBtnText}>🔔 Mis notificaciones</Text>
-      </TouchableOpacity>
+      <View style={styles.section}>
+        <View style={styles.notificationsHeader}>
+          <Text style={styles.sectionTitle}>Notificaciones</Text>
+          <View style={styles.unreadBadge}><Text style={styles.unreadBadgeText}>{unreadCount}</Text></View>
+        </View>
+        {notifications.length > 0 ? (
+          <View style={styles.notificationsList}>
+            {notifications.map((notification) => (
+              <SurfaceCard key={notification.id} style={styles.notificationCard}>
+                <Text style={styles.notificationTitle}>{notification.title}</Text>
+                <Text style={styles.notificationBody} numberOfLines={2}>{notification.body}</Text>
+              </SurfaceCard>
+            ))}
+          </View>
+        ) : (
+          <SurfaceCard style={styles.notificationCard}>
+            <Text style={styles.notificationTitle}>Sin actividad reciente</Text>
+            <Text style={styles.notificationBody}>Cuando existan alertas nuevas o cambios en tus tickets apareceran aqui.</Text>
+          </SurfaceCard>
+        )}
+      </View>
 
       <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
         <Text style={styles.logoutBtnText}>Cerrar sesión</Text>
@@ -234,19 +267,40 @@ const styles = StyleSheet.create({
     marginTop: 4,
     textAlign: 'center',
   },
-  notifBtn: {
-    marginHorizontal: 16,
-    backgroundColor: colors.card,
-    borderRadius: 12,
-    paddingVertical: 16,
+  notificationsHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    borderWidth: 1,
-    borderColor: colors.border,
   },
-  notifBtnText: {
-    fontSize: 16,
-    fontWeight: '600',
+  unreadBadge: {
+    minWidth: 28,
+    borderRadius: 999,
+    backgroundColor: colors.primaryLight,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    alignItems: 'center',
+  },
+  unreadBadgeText: {
+    color: colors.primaryDark,
+    fontSize: 12,
+    fontWeight: '800',
+  },
+  notificationsList: {
+    gap: 10,
+  },
+  notificationCard: {
+    marginTop: 0,
+  },
+  notificationTitle: {
+    fontSize: 14,
+    fontWeight: '700',
     color: colors.foreground,
+  },
+  notificationBody: {
+    marginTop: 6,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.muted,
   },
   logoutBtn: {
     marginHorizontal: 16,

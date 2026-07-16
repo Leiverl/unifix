@@ -10,8 +10,8 @@ export class QrcodeService {
     const classroom = await this.db.queryOne('SELECT id, "qrCode" FROM "Classroom" WHERE id = $1', [classroomId]);
     if (!classroom) throw new NotFoundException('Aula no encontrada');
 
-    const url = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/report?classroom=${classroom.id}&qr=${classroom.qrCode}`;
-    return QRCode.toDataURL(url, { width: 300, margin: 2 });
+    const payload = JSON.stringify({ classroomId: classroom.id, qrCode: classroom.qrCode });
+    return QRCode.toDataURL(payload, { width: 300, margin: 2 });
   }
 
   async getQrCodeData(classroomId: string): Promise<{ qrDataUrl: string; classroom: any }> {

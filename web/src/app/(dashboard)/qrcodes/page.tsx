@@ -91,7 +91,7 @@ export default function QrCodesPage() {
       <PageIntro
         eyebrow="Puente físico-digital"
         title="Cada espacio obtiene una puerta directa al sistema"
-        description="El QR conecta la puerta del aula con el activo interno. Es un detalle simple, pero en la demo se siente inmediato y profesional."
+        description="El QR conecta la puerta del aula con el mapa interno del espacio para reportar el activo correcto sin fricción."
         aside={
           <div className="grid gap-4 sm:grid-cols-2">
             <IntroMetric label="QR listos" value={classrooms.length} />

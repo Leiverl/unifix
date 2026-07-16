@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { RefreshControl, StyleSheet, Text, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from '../../../lib/api'
@@ -96,7 +97,7 @@ export default function DashboardScreen() {
           <Text style={styles.sectionTitle}>{isManager ? 'Actividad reciente' : 'Mis tickets recientes'}</Text>
           <SurfaceCard>
             {tickets.length === 0 ? (
-              <EmptyState icon="📋" title="Sin tickets recientes" description="Cuando existan incidencias activas, apareceran aqui." />
+              <EmptyState icon={<Ionicons name="document-text-outline" size={28} color={colors.muted} />} title="Sin tickets recientes" description="Cuando existan incidencias activas, apareceran aqui." />
             ) : (
               <View style={styles.ticketList}>
                 {tickets.map((ticket, index) => (

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -88,7 +89,7 @@ export default function UsersScreen() {
             </View>
           </SurfaceCard>
         )}
-        ListEmptyComponent={<EmptyState icon="👥" title="Sin usuarios registrados" description="Cuando existan usuarios activos del sistema apareceran aqui." />}
+        ListEmptyComponent={<EmptyState icon={<Ionicons name="people-outline" size={28} color={colors.muted} />} title="Sin usuarios registrados" description="Cuando existan usuarios activos del sistema apareceran aqui." />}
       />
     </Screen>
   )

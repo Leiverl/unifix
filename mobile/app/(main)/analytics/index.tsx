@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { useRouter } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
@@ -87,7 +88,7 @@ export default function AnalyticsScreen() {
           <Text style={styles.sectionTitle}>Tendencia reciente</Text>
           <SurfaceCard>
             {trends.length === 0 ? (
-              <EmptyState icon="📈" title="Sin datos de tendencia" description="Cuando se acumulen incidencias veras el comportamiento por fecha." />
+              <EmptyState icon={<Ionicons name="analytics-outline" size={28} color={colors.muted} />} title="Sin datos de tendencia" description="Cuando se acumulen incidencias veras el comportamiento por fecha." />
             ) : (
               <View style={styles.chartWrap}>
                 {trends.slice(-10).map((trend) => (
@@ -108,7 +109,7 @@ export default function AnalyticsScreen() {
           <Text style={styles.sectionTitle}>Activos criticos</Text>
           <SurfaceCard>
             {topAssets.length === 0 ? (
-              <EmptyState icon="🧩" title="Sin activos criticos" description="Todavia no hay suficiente historial para destacar equipos conflictivos." />
+              <EmptyState icon={<Ionicons name="hardware-chip-outline" size={28} color={colors.muted} />} title="Sin activos criticos" description="Todavia no hay suficiente historial para destacar equipos conflictivos." />
             ) : (
               <View style={styles.assetList}>
                 {topAssets.slice(0, 5).map((asset, index) => (

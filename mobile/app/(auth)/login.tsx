@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, StyleSheet, KeyboardAvoidingView, Platform, Alert, ActivityIndicator } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from '../../lib/api'
@@ -35,7 +36,9 @@ export default function LoginScreen() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.inner}>
         <View style={styles.logoContainer}>
-          <Text style={styles.logoIcon}>🔧</Text>
+          <View style={styles.logoIconShell}>
+            <Ionicons name="shield-checkmark-outline" size={34} color={colors.primaryDark} />
+          </View>
           <Text style={styles.logoText}>UniFix TI</Text>
           <Text style={styles.subtitle}>Reporte de incidentes tecnicos</Text>
         </View>
@@ -74,9 +77,7 @@ export default function LoginScreen() {
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.outlineButton} onPress={() => Alert.alert('Registro', 'Funcionalidad próximamente')}>
-            <Text style={styles.outlineButtonText}>Crear cuenta</Text>
-          </TouchableOpacity>
+          <Text style={styles.footerNote}>Si necesitas acceso, solicita alta o restablecimiento al administrador del sistema.</Text>
         </View>
       </View>
     </KeyboardAvoidingView>
@@ -97,8 +98,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 48,
   },
-  logoIcon: {
-    fontSize: 64,
+  logoIconShell: {
+    width: 76,
+    height: 76,
+    borderRadius: 22,
+    backgroundColor: colors.primaryLight,
+    alignItems: 'center',
+    justifyContent: 'center',
     marginBottom: 12,
   },
   logoText: {
@@ -176,18 +182,11 @@ const styles = StyleSheet.create({
     fontSize: 17,
     fontWeight: '700',
   },
-  outlineButton: {
-    borderRadius: 12,
-    paddingVertical: 16,
-    alignItems: 'center',
-    marginTop: 12,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.raised,
-  },
-  outlineButtonText: {
-    color: colors.foreground,
-    fontSize: 16,
-    fontWeight: '600',
+  footerNote: {
+    marginTop: 14,
+    fontSize: 12,
+    lineHeight: 18,
+    color: colors.muted,
+    textAlign: 'center',
   },
 })

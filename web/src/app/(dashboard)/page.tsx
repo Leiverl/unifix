@@ -169,7 +169,7 @@ export default function DashboardPage() {
           <div className="rounded-xl border-l-[3px] border-l-violet-500 border border-border bg-card p-4">
             <p className="text-[10px] uppercase tracking-widest text-violet-600 font-medium">Usuarios</p>
             <p className="mt-1 text-2xl font-bold text-stone-800">{formatCompactNumber(state.kpis?.totalUsers ?? 0)}</p>
-            <p className="text-[11px] text-stone-400">operando en demo</p>
+            <p className="text-[11px] text-stone-400">con acceso al sistema</p>
           </div>
         </div>
 

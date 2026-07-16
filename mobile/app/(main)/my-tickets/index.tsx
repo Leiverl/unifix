@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { Alert, FlatList, Modal, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { api } from '../../../lib/api'
@@ -91,7 +92,7 @@ export default function MyTicketsScreen() {
               <View style={styles.cardHeader}>
                 <View style={{ flex: 1 }}>
                   <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
-                  <Text style={styles.cardMeta}>📍 {item.classroom?.name || 'Sin aula'}  ·  🔧 {item.asset?.label || 'Sin activo'}</Text>
+                  <Text style={styles.cardMeta}>{item.classroom?.name || 'Sin aula'}  ·  {item.asset?.label || 'Sin activo'}</Text>
                 </View>
                 <View style={[styles.badge, { backgroundColor: statusColor(item.status) }]}>
                   <Text style={styles.badgeText}>{item.status.replace('_', ' ')}</Text>
@@ -109,7 +110,7 @@ export default function MyTicketsScreen() {
         )}
         contentContainerStyle={styles.list}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); fetchTickets() }} colors={[colors.primary]} tintColor={colors.primary} />}
-        ListEmptyComponent={<EmptyState icon="📋" title="No hay tickets" description={isManager ? 'Ninguna incidencia registrada por ahora.' : 'Cuando envies un reporte aparecera aqui.'} />}
+        ListEmptyComponent={<EmptyState icon={<Ionicons name="receipt-outline" size={28} color={colors.muted} />} title="No hay tickets" description={isManager ? 'Ninguna incidencia registrada por ahora.' : 'Cuando envies un reporte aparecera aqui.'} />}
       />
 
       <Modal visible={!!selectedTicket} transparent animationType="slide" onRequestClose={() => setSelectedTicket(null)}>

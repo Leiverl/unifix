@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { CameraView, useCameraPermissions } from 'expo-camera'
 import { useRouter } from 'expo-router'
@@ -15,7 +16,7 @@ export default function ScannerScreen() {
   if (!permission.granted) {
     return (
       <View style={styles.permissionShell}>
-        <Text style={styles.permissionIcon}>📷</Text>
+        <Ionicons name="camera-outline" size={42} color={colors.primaryDark} style={styles.permissionIcon} />
         <Text style={styles.permissionTitle}>Necesitamos acceso a la camara</Text>
         <Text style={styles.permissionText}>Escanea el QR del aula para llevarte directo al activo correcto.</Text>
         <TouchableOpacity style={styles.button} onPress={requestPermission}>
