@@ -1,9 +1,9 @@
-import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native'
+import { ActivityIndicator, ScrollView, StyleProp, StyleSheet, Text, TouchableOpacity, View, ViewStyle } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { ReactNode } from 'react'
 import { colors } from '../lib/colors'
 
-export function Screen({ children, scroll = false, contentContainerStyle }: { children: ReactNode; scroll?: boolean; contentContainerStyle?: ViewStyle }) {
+export function Screen({ children, scroll = false, contentContainerStyle }: { children: ReactNode; scroll?: boolean; contentContainerStyle?: StyleProp<ViewStyle> }) {
   if (scroll) {
     return (
       <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -30,7 +30,7 @@ export function ScreenHeader({ eyebrow, title, subtitle, right }: { eyebrow?: st
   )
 }
 
-export function SurfaceCard({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+export function SurfaceCard({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
   return <View style={[styles.card, style]}>{children}</View>
 }
 
