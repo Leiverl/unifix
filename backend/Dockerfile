@@ -33,4 +33,4 @@ USER nestjs
 
 EXPOSE 3002
 
-CMD ["node", "dist/src/main.js"]
+CMD ["node", "dist/main.js"]
