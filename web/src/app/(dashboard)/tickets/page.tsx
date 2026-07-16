@@ -1,14 +1,17 @@
 'use client'
 
 import { memo, useCallback, useEffect, useMemo, useState, useTransition } from 'react'
+import { motion } from 'framer-motion'
 import { Search, UserRound, Wrench } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { IntroMetric, PageIntro } from '@/components/ui/page-intro'
+import { useToast } from '@/components/ui/toaster'
 import { api, getSessionUser } from '@/lib/api'
 import { canManageTickets } from '@/lib/roles'
+import { useSocketTickets } from '@/lib/socket'
 import { formatDateTime, priorityColor, priorityLabel, statusColor, statusLabel } from '@/lib/utils'
 
 interface Ticket {
@@ -66,6 +69,7 @@ export default function TicketsPage() {
 
   const session = getSessionUser()
   const managerMode = session ? canManageTickets(session.role) : false
+  const { toast } = useToast()
 
   useEffect(() => {
     async function load() {
@@ -89,6 +93,17 @@ export default function TicketsPage() {
     load()
   }, [managerMode, session?.role])
 
+  useSocketTickets(
+    useCallback((ticket: Ticket) => {
+      setTickets((current) => [ticket, ...current])
+      toast({ title: 'Nuevo ticket', description: ticket.title, variant: 'info' })
+    }, [toast]),
+    useCallback((ticket: Ticket) => {
+      setTickets((current) => current.map((t) => t.id === ticket.id ? ticket : t))
+      setSelectedTicket((current) => current?.id === ticket.id ? ticket : current)
+    }, []),
+  )
+
   useEffect(() => {
     setSelectedAssignee(selectedTicket?.assignedTo?.id || '')
   }, [selectedTicket])
@@ -105,21 +120,32 @@ export default function TicketsPage() {
       payload.assignedToId = session.id
     }
 
-    const updated = await api.updateTicket(ticket.id, payload) as Ticket
-    setTickets((current) => current.map((item) => item.id === ticket.id ? updated : item))
-    setSelectedTicket(updated)
+    try {
+      const updated = await api.updateTicket(ticket.id, payload) as Ticket
+      setTickets((current) => current.map((item) => item.id === ticket.id ? updated : item))
+      setSelectedTicket(updated)
+      toast({ title: `Ticket ${statusLabel(status)}`, description: `"${ticket.title}" movido a ${statusLabel(status)}.`, variant: 'success' })
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'No se pudo actualizar.', variant: 'error' })
+    }
   }
 
   async function assignTechnician() {
     if (session?.role !== 'ADMIN' || !selectedTicket || !selectedAssignee) return
 
-    const updated = await api.updateTicket(selectedTicket.id, {
-      assignedToId: selectedAssignee,
-      status: selectedTicket.status === 'OPEN' ? 'IN_PROGRESS' : selectedTicket.status,
-    }) as Ticket
+    try {
+      const tech = technicians.find((t) => t.id === selectedAssignee)
+      const updated = await api.updateTicket(selectedTicket.id, {
+        assignedToId: selectedAssignee,
+        status: selectedTicket.status === 'OPEN' ? 'IN_PROGRESS' : selectedTicket.status,
+      }) as Ticket
 
-    setTickets((current) => current.map((item) => item.id === updated.id ? updated : item))
-    setSelectedTicket(updated)
+      setTickets((current) => current.map((item) => item.id === updated.id ? updated : item))
+      setSelectedTicket(updated)
+      toast({ title: 'Técnico asignado', description: `${tech?.name || ''} asignado a "${selectedTicket.title}".`, variant: 'success' })
+    } catch (error) {
+      toast({ title: 'Error', description: error instanceof Error ? error.message : 'No se pudo asignar.', variant: 'error' })
+    }
   }
 
   const filtered = useMemo(() => {
@@ -177,9 +203,13 @@ export default function TicketsPage() {
                   ))}
 
                   {items.length === 0 && (
-                    <div className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-stone-400">
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      className="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-stone-400"
+                    >
                       Sin incidentes en esta columna.
-                    </div>
+                    </motion.div>
                   )}
                 </div>
               </div>
@@ -272,9 +302,13 @@ export default function TicketsPage() {
 
               </div>
             ) : (
-              <div className="rounded-lg border border-dashed border-border px-4 py-12 text-center text-stone-400">
+              <motion.div
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="rounded-lg border border-dashed border-border px-4 py-12 text-center text-stone-400"
+              >
                 Selecciona una tarjeta del tablero para revisar su detalle.
-              </div>
+              </motion.div>
             )}
           </CardContent>
         </Card>

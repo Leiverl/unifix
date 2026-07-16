@@ -1,12 +1,15 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
 import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, Minus, Plus, Sparkles, Ticket, Trash2 } from 'lucide-react'
 import { ClassroomMap } from '@/components/classroom-map/classroom-map'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { IntroMetric, PageIntro } from '@/components/ui/page-intro'
+import { useToast } from '@/components/ui/toaster'
 import { api, ApiAsset, ApiBuilding, ApiClassroom, getSessionUser } from '@/lib/api'
 import { assetTypeLabel, priorityColor, priorityLabel, roomTypeLabel, statusColor, statusLabel } from '@/lib/utils'
 
@@ -36,6 +39,7 @@ function sortByLabel(a: ApiAsset, b: ApiAsset) {
 export default function ClassroomsPage() {
   const session = getSessionUser()
   const isAdmin = session?.role === 'ADMIN'
+  const { toast } = useToast()
 
   const [buildings, setBuildings] = useState<ApiBuilding[]>([])
   const [classrooms, setClassrooms] = useState<ApiClassroom[]>([])
@@ -50,6 +54,8 @@ export default function ClassroomsPage() {
   const [submittingTicket, setSubmittingTicket] = useState(false)
   const [savingLayout, setSavingLayout] = useState(false)
   const [savingClassroom, setSavingClassroom] = useState(false)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
+  const [deleteAssetDialogOpen, setDeleteAssetDialogOpen] = useState(false)
   const [classroomForm, setClassroomForm] = useState({
     name: '',
     buildingId: '',
@@ -145,8 +151,11 @@ export default function ClassroomsPage() {
       const updated = await api.updateClassroomLayout(selectedId, payload)
       syncMapData(updated)
       setLayoutFeedback(successMessage)
+      toast({ title: 'Layout actualizado', variant: 'success' })
     } catch (error) {
-      setLayoutFeedback(error instanceof Error ? error.message : 'No se pudo actualizar el layout del aula.')
+      const msg = error instanceof Error ? error.message : 'No se pudo actualizar el layout del aula.'
+      setLayoutFeedback(msg)
+      toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingLayout(false)
     }
@@ -170,8 +179,11 @@ export default function ClassroomsPage() {
       setTicketFeedback('Incidencia registrada correctamente en este activo.')
       setTicketForm({ title: `Incidencia en ${selectedAsset.label}`, description: '', priority: 'MEDIUM' })
       updateClassroomCounters(selectedId, (counts) => ({ ...counts, tickets: counts.tickets + 1 }))
+      toast({ title: 'Incidencia registrada', description: `Ticket abierto en ${selectedAsset.label}.`, variant: 'success' })
     } catch (error) {
-      setTicketFeedback(error instanceof Error ? error.message : 'No se pudo registrar la incidencia.')
+      const msg = error instanceof Error ? error.message : 'No se pudo registrar la incidencia.'
+      setTicketFeedback(msg)
+      toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSubmittingTicket(false)
     }
@@ -225,15 +237,18 @@ export default function ClassroomsPage() {
       setSelectedAssetId(created.id)
       setLayoutFeedback(`${label} agregado en la franja docente.`)
       updateClassroomCounters(selectedId, (counts) => ({ ...counts, assets: counts.assets + 1, tickets: counts.tickets }))
+      toast({ title: label, description: 'Agregado en la franja docente.', variant: 'success' })
     } catch (error) {
-      setLayoutFeedback(error instanceof Error ? error.message : 'No se pudo crear el activo docente.')
+      const msg = error instanceof Error ? error.message : 'No se pudo crear el activo docente.'
+      setLayoutFeedback(msg)
+      toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingLayout(false)
     }
   }
 
   async function removeSelectedAsset() {
-    if (!isAdmin || !selectedAsset) return
+    if (!isAdmin || !selectedAsset || !selectedId) return
 
     setSavingLayout(true)
     setLayoutFeedback(null)
@@ -243,13 +258,15 @@ export default function ClassroomsPage() {
       setMapData((current) => current ? { ...current, assets: current.assets.filter((asset) => asset.id !== selectedAsset.id) } : current)
       setSelectedAssetId(null)
       setLayoutFeedback('Activo eliminado del layout correctamente.')
-      if (selectedId) {
-        updateClassroomCounters(selectedId, (counts) => ({ ...counts, assets: Math.max(0, counts.assets - 1), tickets: counts.tickets }))
-      }
+      updateClassroomCounters(selectedId, (counts) => ({ ...counts, assets: Math.max(0, counts.assets - 1), tickets: counts.tickets }))
+      toast({ title: 'Activo eliminado', variant: 'info' })
     } catch (error) {
-      setLayoutFeedback(error instanceof Error ? error.message : 'No se pudo eliminar el activo.')
+      const msg = error instanceof Error ? error.message : 'No se pudo eliminar el activo.'
+      setLayoutFeedback(msg)
+      toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingLayout(false)
+      setDeleteAssetDialogOpen(false)
     }
   }
 
@@ -330,8 +347,11 @@ export default function ClassroomsPage() {
         gridHeight: '6',
       }))
       await loadClassrooms()
+      toast({ title: 'Aula creada', description: `${classroomForm.name.trim()} agregada correctamente.`, variant: 'success' })
     } catch (error) {
-      setClassroomFeedback(error instanceof Error ? error.message : 'No se pudo crear el aula.')
+      const msg = error instanceof Error ? error.message : 'No se pudo crear el aula.'
+      setClassroomFeedback(msg)
+      toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingClassroom(false)
     }
@@ -349,15 +369,42 @@ export default function ClassroomsPage() {
       setMapData(null)
       setSelectedAssetId(null)
       await loadClassrooms()
+      toast({ title: 'Aula eliminada', variant: 'info' })
     } catch (error) {
-      setClassroomFeedback(error instanceof Error ? error.message : 'No se pudo eliminar el aula.')
+      const msg = error instanceof Error ? error.message : 'No se pudo eliminar el aula.'
+      setClassroomFeedback(msg)
+      toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingClassroom(false)
+      setDeleteDialogOpen(false)
     }
   }
 
   return (
     <div className="space-y-6">
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+        title="Eliminar aula"
+        description="¿Estás seguro? Se eliminarán todos los activos asociados. Esta acción no se puede deshacer."
+        confirmLabel="Eliminar aula"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={deleteCurrentClassroom}
+        loading={savingClassroom}
+      />
+      <ConfirmDialog
+        open={deleteAssetDialogOpen}
+        onOpenChange={setDeleteAssetDialogOpen}
+        title="Quitar activo"
+        description={`¿Eliminar "${selectedAsset?.label}" del mapa? Esta acción no se puede deshacer.`}
+        confirmLabel="Quitar activo"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={removeSelectedAsset}
+        loading={savingLayout}
+      />
+
       <PageIntro
         eyebrow="Espacios"
         title="Mapa operativo de aulas y laboratorios"
@@ -449,7 +496,7 @@ export default function ClassroomsPage() {
                     variant="outline"
                     className="rounded-xl border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
                     disabled={savingClassroom || !selectedId}
-                    onClick={deleteCurrentClassroom}
+                    onClick={() => setDeleteDialogOpen(true)}
                   >
                     <Trash2 className="mr-2 h-4 w-4" /> Eliminar aula seleccionada
                   </Button>
@@ -610,7 +657,7 @@ export default function ClassroomsPage() {
                   <Button variant="outline" className="border-border bg-white text-stone-800" onClick={autoArrangeLayout} disabled={savingLayout || !mapData}>
                     <Sparkles className="mr-2 h-4 w-4" /> Autoordenar aula
                   </Button>
-                  <Button variant="outline" className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50" onClick={removeSelectedAsset} disabled={savingLayout}>
+                  <Button variant="outline" className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50" onClick={() => setDeleteAssetDialogOpen(true)} disabled={savingLayout || !selectedAsset}>
                     <Trash2 className="mr-2 h-4 w-4" /> Quitar activo
                   </Button>
                 </div>
@@ -692,9 +739,13 @@ export default function ClassroomsPage() {
                     </div>
                   </>
                 ) : (
-                  <div className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-stone-500">
+                  <motion.div
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-stone-500"
+                  >
                     Selecciona un activo para ver su ficha y registrar una incidencia.
-                  </div>
+                  </motion.div>
                 )}
               </CardContent>
             </Card>

@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { memo, useCallback, useEffect, useMemo, useState } from 'react'
+import { motion } from 'framer-motion'
 import {
   Bell,
   Building2,
@@ -25,7 +26,10 @@ import {
 } from 'lucide-react'
 import { api, ApiNotification, clearSession, getSessionUser, saveSessionUser, SessionUser } from '@/lib/api'
 import { allowedRoutesForRole, canAccessRoute, canViewAnalytics, defaultRouteForRole } from '@/lib/roles'
+import { getSocket, joinUserRoom, useSocketNotifications } from '@/lib/socket'
 import { cn, formatCompactNumber, initials, roleLabel } from '@/lib/utils'
+import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { useToast } from '@/components/ui/toaster'
 
 const navItems = [
   { href: '/', label: 'Centro', icon: LayoutDashboard },
@@ -55,6 +59,7 @@ const SidebarCard = memo(function SidebarCard({ label, value, hint, icon: Icon, 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
+  const { toast } = useToast()
   const [user, setUser] = useState<SessionUser | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
   const [ready, setReady] = useState(false)
@@ -66,6 +71,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [profileSaving, setProfileSaving] = useState(false)
   const [profileFeedback, setProfileFeedback] = useState<string | null>(null)
   const [profileForm, setProfileForm] = useState({ name: '', email: '', password: '' })
+  const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
 
   useEffect(() => {
     const session = getSessionUser()
@@ -113,6 +119,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [user])
 
   useEffect(() => {
+    if (!user) return
+    joinUserRoom(user.id)
+  }, [user])
+
+  useSocketNotifications(
+    useCallback((notification: ApiNotification) => {
+      setNotifications((current) => [notification, ...current])
+      setUnreadCount((current) => current + 1)
+      toast({ title: notification.title, description: notification.body, variant: 'info' })
+    }, [toast]),
+  )
+
+  useEffect(() => {
     if (!notificationsOpen || !user) return
     setNotificationsLoading(true)
     api.getNotifications()
@@ -124,6 +143,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const handleLogout = useCallback(() => {
     clearSession()
     router.replace('/login')
+    setLogoutDialogOpen(false)
   }, [router])
 
   const handleProfileSave = useCallback(async () => {
@@ -141,18 +161,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       saveSessionUser(updated)
       setProfileForm((current) => ({ ...current, password: '' }))
       setProfileFeedback('Perfil actualizado correctamente.')
+      toast({ title: 'Perfil actualizado', variant: 'success' })
     } catch (error) {
-      setProfileFeedback(error instanceof Error ? error.message : 'No se pudo actualizar el perfil.')
+      const msg = error instanceof Error ? error.message : 'No se pudo actualizar el perfil.'
+      setProfileFeedback(msg)
+      toast({ title: 'Error al actualizar', description: msg, variant: 'error' })
     } finally {
       setProfileSaving(false)
     }
-  }, [profileForm.email, profileForm.name, profileForm.password])
+  }, [profileForm.email, profileForm.name, profileForm.password, toast])
 
   const handleMarkAllRead = useCallback(async () => {
     await api.markAllNotificationsRead()
     setNotifications((current) => current.map((item) => ({ ...item, read: true })))
     setUnreadCount(0)
-  }, [])
+    toast({ title: 'Todo leído', description: 'Todas las notificaciones fueron marcadas como leídas.', variant: 'success' })
+  }, [toast])
 
   const handleMarkRead = useCallback(async (id: string) => {
     await api.markNotificationRead(id)
@@ -167,13 +191,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     if (target && !target.read) {
       setUnreadCount((current) => Math.max(0, current - 1))
     }
-  }, [notifications])
+    toast({ title: 'Notificación eliminada', variant: 'info' })
+  }, [notifications, toast])
 
   if (!ready || !user || !hasRouteAccess) {
+    const isReady = ready && user
     return (
       <div className="flex min-h-screen items-center justify-center bg-base text-stone-600">
-        <div className="rounded-lg border border-border bg-card px-6 py-5 text-sm">
-          {ready && user ? 'Redirigiendo...' : 'Iniciando...'}
+        <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-6 py-5 text-sm">
+          <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-warm-600 border-t-transparent" />
+          {isReady ? 'Redirigiendo...' : 'Iniciando...'}
         </div>
       </div>
     )
@@ -181,6 +208,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen bg-base">
+      <ConfirmDialog
+        open={logoutDialogOpen}
+        onOpenChange={setLogoutDialogOpen}
+        title="Cerrar sesión"
+        description="¿Estás seguro de que quieres cerrar sesión? Se borrarán tus credenciales locales."
+        confirmLabel="Cerrar sesión"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={handleLogout}
+      />
+
       <header className="sticky top-0 z-50 border-b border-border bg-base/95">
         <div className="mx-auto flex h-14 max-w-[1760px] items-center justify-between px-4 lg:px-6">
           <div className="flex items-center gap-3">
@@ -253,7 +291,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <p className="text-[10px] text-stone-400">{roleLabel(user.role)} · {formatCompactNumber(user.points)} pts</p>
                 </div>
               </button>
-              <button onClick={handleLogout} className="ml-1 rounded-md p-1 text-stone-400 hover:bg-raised hover:text-stone-700 transition-colors" aria-label="Cerrar sesión">
+              <button onClick={() => setLogoutDialogOpen(true)} className="ml-1 rounded-md p-1 text-stone-400 hover:bg-raised hover:text-stone-700 transition-colors" aria-label="Cerrar sesión">
                 <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
@@ -262,7 +300,13 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       </header>
 
       {mobileMenu && (
-        <div className="fixed inset-x-0 top-14 z-40 border-b border-border bg-base p-3 shadow-lg lg:hidden">
+        <motion.div
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.15 }}
+          className="fixed inset-x-0 top-14 z-40 border-b border-border bg-base p-3 shadow-lg lg:hidden"
+        >
           <nav className="flex flex-col gap-1">
             {filteredNavItems.map((item) => {
               const Icon = item.icon
@@ -282,13 +326,19 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               )
             })}
           </nav>
-        </div>
+        </motion.div>
       )}
 
-      {(notificationsOpen || profileOpen) && <div className="fixed inset-0 z-30 bg-black/10" onClick={() => { setNotificationsOpen(false); setProfileOpen(false) }} />}
+      {(notificationsOpen || profileOpen) && <div className="fixed inset-0 z-30 bg-black/10 animate-fade-in" onClick={() => { setNotificationsOpen(false); setProfileOpen(false) }} />}
 
       {notificationsOpen && (
-        <div className="fixed right-4 top-16 z-40 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-border bg-card shadow-xl">
+        <motion.div
+          initial={{ opacity: 0, y: -8, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: 0.96 }}
+          transition={{ duration: 0.15 }}
+          className="fixed right-4 top-16 z-40 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-border bg-card shadow-xl"
+        >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div>
               <p className="text-sm font-semibold text-stone-800">Notificaciones</p>
@@ -305,7 +355,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
           <div className="max-h-[70vh] overflow-y-auto p-3">
             {notificationsLoading ? (
-              <div className="rounded-xl border border-border bg-raised p-4 text-sm text-stone-500">Cargando notificaciones...</div>
+              <div className="flex items-center gap-3 rounded-xl border border-border bg-raised p-4 text-sm text-stone-500">
+                <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-warm-600 border-t-transparent" />
+                Cargando notificaciones...
+              </div>
             ) : notifications.length === 0 ? (
               <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-stone-400">No tienes notificaciones.</div>
             ) : (
@@ -334,11 +387,17 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
 
       {profileOpen && (
-        <div className="fixed right-4 top-16 z-40 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-border bg-card shadow-xl">
+        <motion.div
+          initial={{ opacity: 0, y: -8, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: 0.96 }}
+          transition={{ duration: 0.15 }}
+          className="fixed right-4 top-16 z-40 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-border bg-card shadow-xl"
+        >
           <div className="flex items-center justify-between border-b border-border px-4 py-3">
             <div>
               <p className="text-sm font-semibold text-stone-800">Editar perfil</p>
@@ -377,11 +436,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </div>
             </label>
             {profileFeedback && <p className="text-sm text-stone-600">{profileFeedback}</p>}
-            <button type="button" onClick={handleProfileSave} disabled={profileSaving || !profileForm.name.trim() || !profileForm.email.trim()} className="flex h-11 w-full items-center justify-center rounded-xl bg-warm-600 text-sm font-medium text-white hover:bg-warm-500 disabled:opacity-60">
-              <Save className="mr-2 h-4 w-4" /> {profileSaving ? 'Guardando...' : 'Guardar perfil'}
+            <button type="button" onClick={handleProfileSave} disabled={profileSaving || !profileForm.name.trim() || !profileForm.email.trim()} className="flex h-11 w-full items-center justify-center rounded-xl bg-warm-600 text-sm font-medium text-white hover:bg-warm-500 disabled:opacity-60 transition-colors">
+              {profileSaving ? (
+                <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+              ) : (
+                <Save className="mr-2 h-4 w-4" />
+              )}
+              {profileSaving ? 'Guardando...' : 'Guardar perfil'}
             </button>
           </div>
-        </div>
+        </motion.div>
       )}
 
       <div className="mx-auto max-w-[1760px] px-4 py-6 lg:px-6">
@@ -409,7 +473,15 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
           </aside>
 
-          <main className="min-w-0 flex-1">{children}</main>
+          <motion.main
+            key={pathname}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            className="min-w-0 flex-1"
+          >
+            {children}
+          </motion.main>
         </div>
       </div>
     </div>
