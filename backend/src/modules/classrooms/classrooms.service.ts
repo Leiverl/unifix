@@ -37,8 +37,10 @@ export class ClassroomsService {
     return this.db.queryMany(
       `SELECT c.id, c.name, c.floor, c.type, c."gridWidth", c."gridHeight", c."qrCode",
               json_build_object('id', b.id, 'name', b.name) as building,
-              (SELECT COUNT(*) FROM "Asset" a WHERE a."classroomId" = c.id)::int as "assetCount",
-              (SELECT COUNT(*) FROM "Ticket" t WHERE t."classroomId" = c.id)::int as "ticketCount"
+              json_build_object(
+                'assets', (SELECT COUNT(*) FROM "Asset" a WHERE a."classroomId" = c.id)::int,
+                'tickets', (SELECT COUNT(*) FROM "Ticket" t WHERE t."classroomId" = c.id)::int
+              ) as "_count"
        FROM "Classroom" c
        JOIN "Building" b ON b.id = c."buildingId"
        ORDER BY c.name`,
