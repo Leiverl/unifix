@@ -20,11 +20,32 @@ Copia `.env.example` a `.env` y reemplaza:
 - `EXPO_PUBLIC_SOCKET_URL`
 - `EXPO_PUBLIC_EAS_PROJECT_ID`
 
+Actualmente este proyecto ya quedó preparado con:
+
+```env
+EXPO_PUBLIC_API_URL=https://unifix-production.up.railway.app/api
+EXPO_PUBLIC_SOCKET_URL=https://unifix-production.up.railway.app
+```
+
+Solo te faltará completar `EXPO_PUBLIC_EAS_PROJECT_ID` cuando asocies el proyecto con tu cuenta Expo/EAS.
+
 ## 4. Configurar EAS en el proyecto
 
 ```bash
 cd mobile
 eas build:configure
+```
+
+Si no tienes `eas` instalado globalmente, puedes usar:
+
+```bash
+npx eas-cli build:configure
+```
+
+Si `eas whoami` responde `Not logged in`, primero debes hacer:
+
+```bash
+npx eas-cli login
 ```
 
 ## 5. Generar APK instalable
