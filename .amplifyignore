@@ -1,0 +1,17 @@
+# Archivos que no participan del build en Amplify
+/mobile/
+/docs/
+/web/e2e/
+/web/test-results/
+/web/playwright-report/
+/web/.next/
+/web/out/
+/web/.env*
+/backend/dist/
+/.secrets/
+/.amplify/
+amplify.local.json
+AGENTS.md
+README.md
+docker-compose.yml
+nginx.conf

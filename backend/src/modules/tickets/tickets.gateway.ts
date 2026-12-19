@@ -17,14 +17,14 @@ export class TicketsGateway {
   }
 
   emitTicketCreated(ticket: any) {
-    this.server.emit('ticket.created', ticket);
+    this.server?.emit('ticket.created', ticket);
   }
 
   emitTicketUpdated(ticket: any) {
-    this.server.emit('ticket.updated', ticket);
+    this.server?.emit('ticket.updated', ticket);
   }
 
   emitTicketResolved(ticket: any) {
-    this.server.emit('ticket.resolved', ticket);
+    this.server?.emit('ticket.resolved', ticket);
   }
 }

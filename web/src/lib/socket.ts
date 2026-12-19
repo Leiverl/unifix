@@ -1,61 +1,44 @@
-import { useEffect } from 'react'
-import { io, Socket } from 'socket.io-client'
+import { useEffect, useRef } from 'react'
+import { api, ApiNotification } from './api'
 
-const SOCKET_URL = process.env.NEXT_PUBLIC_SOCKET_URL || 'http://localhost:3002'
+/**
+ * En AWS Amplify Gen 3 (plan Basic) el compute no soporta WebSockets.
+ * Las notificaciones en tiempo real se reemplazan por polling cada 20 s.
+ */
+export function useSocketNotifications(onNotification?: (notification: ApiNotification) => void) {
+  const callbackRef = useRef(onNotification)
+  callbackRef.current = onNotification
 
-let socket: Socket | null = null
-
-export function getSocket(): Socket {
-  if (!socket) {
-    socket = io(SOCKET_URL, {
-      auth: { token: typeof window !== 'undefined' ? localStorage.getItem('token') : '' },
-      transports: ['websocket'],
-    })
-  }
-  return socket
-}
-
-export function disconnectSocket() {
-  if (socket) { socket.disconnect(); socket = null }
-}
-
-export function joinUserRoom(userId: string) {
-  const s = getSocket()
-  s.emit('joinRoom', `user-${userId}`)
-}
-
-export function useSocketTickets(onTicketCreated?: (ticket: any) => void, onTicketUpdated?: (ticket: any) => void) {
   useEffect(() => {
-    const s = getSocket()
+    let stopped = false
+    let seen: Set<string> | null = null
 
-    s.on('ticket.created', (ticket: any) => {
-      onTicketCreated?.(ticket)
-    })
-    s.on('ticket.updated', (ticket: any) => {
-      onTicketUpdated?.(ticket)
-    })
-    s.on('ticket.resolved', (ticket: any) => {
-      onTicketUpdated?.(ticket)
-    })
-
-    return () => {
-      s.off('ticket.created')
-      s.off('ticket.updated')
-      s.off('ticket.resolved')
+    async function poll() {
+      if (typeof window === 'undefined' || !localStorage.getItem('token')) return
+      try {
+        const items = await api.getNotifications()
+        if (stopped) return
+        if (seen === null) {
+          seen = new Set(items.map((n) => n.id))
+          return
+        }
+        for (const notification of items) {
+          if (!seen.has(notification.id)) {
+            seen.add(notification.id)
+            callbackRef.current?.(notification)
+          }
+        }
+      } catch {
+        // Ignorar errores transitorios del polling
+      }
     }
-  }, [onTicketCreated, onTicketUpdated])
-}
 
-export function useSocketNotifications(onNotification?: (notification: any) => void) {
-  useEffect(() => {
-    const s = getSocket()
-
-    s.on('notification', (notification: any) => {
-      onNotification?.(notification)
-    })
-
+    const baseline = setTimeout(poll, 5000)
+    const timer = setInterval(poll, 20000)
     return () => {
-      s.off('notification')
+      stopped = true
+      clearTimeout(baseline)
+      clearInterval(timer)
     }
-  }, [onNotification])
+  }, [])
 }

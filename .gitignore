@@ -21,3 +21,7 @@ AGENTS.md
 .env
 **/.env
 !.env.example
+/.amplify/
+/.secrets/
+amplify.local.json
+/web/out/

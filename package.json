@@ -1,0 +1,12 @@
+{
+  "name": "unifix-ti",
+  "version": "1.0.0",
+  "private": true,
+  "description": "UniFix TI - Monorepo (web Next.js + backend NestJS) desplegado en AWS Amplify Gen 3",
+  "scripts": {
+    "build:amplify": "npm --prefix web run build && npm --prefix backend run build && npx --yes @aws-amplifygen3/adapter-nodejs@1.0.0 build && node scripts/amplify-postbuild.cjs",
+    "deploy:amplify": "aws amplifygen3 deploy --app unifix-ti",
+    "deploy:amplify:prod": "aws amplifygen3 deploy --app unifix-ti -e production",
+    "seed:amplify": "node scripts/seed-amplify.mjs"
+  }
+}

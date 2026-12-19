@@ -26,7 +26,7 @@ import {
 } from 'lucide-react'
 import { api, ApiNotification, clearSession, getSessionUser, saveSessionUser, SessionUser } from '@/lib/api'
 import { allowedRoutesForRole, canAccessRoute, canViewAnalytics, defaultRouteForRole } from '@/lib/roles'
-import { getSocket, joinUserRoom, useSocketNotifications } from '@/lib/socket'
+import { useSocketNotifications } from '@/lib/socket'
 import { cn, formatCompactNumber, initials, roleLabel } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toaster'
@@ -116,11 +116,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!user) return
     setProfileForm({ name: user.name, email: user.email, password: '' })
-  }, [user])
-
-  useEffect(() => {
-    if (!user) return
-    joinUserRoom(user.id)
   }, [user])
 
   useSocketNotifications(

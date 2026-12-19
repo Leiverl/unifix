@@ -1,143 +1,230 @@
-# Deploy en AWS Amplify (Gen 3)
+# Deploy en AWS Amplify Gen 3 (plan Basic — $0/mes)
+
+UniFix TI se despliega como **una sola app de AWS Amplify Gen 3** (`unifix-ti`, cuenta `268439585551`, región `us-east-2`), con frontend, API NestJS y PostgreSQL gestionado dentro de la misma app. Todo entra en el **plan Basic gratuito ($0/mes)**.
+
+```
+Usuario
+  └─ https://unifix-ti.amplify.app
+       └─ Amplify Hosting (CDN + firewall gestionado)
+            ├─ /           → web/out (export estático de Next.js 15)
+            ├─ /api/*      → compute Node 24 con NestJS (adapter-nodejs)
+            │                    └─ PostgreSQL gestionado de Amplify (@aws-amplifygen3/db-js)
+            └─ deploy aplica migrations/*.sql automáticamente
+```
+
+- Frontend y API comparten el mismo origen (`NEXT_PUBLIC_API_URL=/api`), sin CORS entre dominios.
+- El backend conserva su autenticación JWT propia (tabla `"User"` + bcryptjs).
+- La app se conecta como `amplify_admin` con `@aws-amplifygen3/db-js`; las tablas tienen RLS activado y permisos revocados para `anon`/`authenticated` (no se usa la Data API).
+- **WebSockets no están soportados** por el compute de Amplify: las notificaciones y los tickets usan polling cada 20 s.
 
 ## Estado actual
 
-| Componente | Estado | URL / recurso |
-|------------|--------|---------------|
-| **Web (Next.js 15)** | ✅ Desplegado en AWS Amplify Gen 3 | https://unifix-ti.amplify.app |
-| **Preview web** | ✅ Desplegado | https://preview-3ysc--unifix-ti.amplify.app |
-| **Backend (NestJS + Socket.IO)** | ⏳ Pendiente (no corre en Amplify) | — |
-| **PostgreSQL** | ⏳ Pendiente | — |
-| **Mobile (Expo/EAS)** | ⏳ Pendiente de URL del backend | — |
+| Recurso | Valor |
+|---|---|
+| App Amplify | `unifix-ti` (`arn:aws:amplifygen3:us-east-2:268439585551:app/unifix-ti`) |
+| Root directory | raíz del repo (sin `root_directory`) |
+| Preview | https://preview-3ysc--unifix-ti.amplify.app |
+| Production | https://unifix-ti.amplify.app |
+| Backend preview | `https://preview-3ysc--unifix-ti.amplify.app/api` (mismo dominio) |
+| Backend production | `https://unifix-ti.amplify.app/api` |
+| Base de datos | PostgreSQL gestionado de Amplify (una BD por entorno: preview y production) |
+| Plan | Basic ($0/mes) |
+| Git auto-deploy | Desactivado (deploy manual con CLI) |
 
-Datos de la app en AWS:
+## Plan Basic gratuito
 
-- **Cuenta:** `268439585551`
-- **Región:** `us-east-2`
-- **App Amplify:** `unifix-ti`
-- **Root directory:** `web`
-- **Install / Build / Output:** `npm install` / `npx @aws-amplifygen3/adapter-nextjs` / `.amplify`
-- **Firewall:** activado por defecto (AWS WAF managed rules)
-- **Git auto-deploy:** desactivado (deploy manual con CLI)
-
-> Amplify Hosting solo hospeda el frontend. El backend NestJS (con WebSockets/Socket.IO) y PostgreSQL necesitan otro servicio AWS (por ejemplo EC2 + Docker Compose, o ECS Fargate + RDS). Hasta desplegar el backend, la web publicada usa el default `http://localhost:3002/api` y el login no funciona.
+- Precio: **USD $0/mes**.
+- Incluye: 5 vCPU-h de compute/build, 400 GB-h de memoria, 1 millón de requests CDN, 100 GB de transferencia, 100 BCU-h por backend y hasta 2 GB-mes de base de datos (1 GB por rama).
+- Hasta 2 backends por cuenta (preview y production usan 2).
+- Amplify pausa el backend tras 7 días de inactividad; se reanuda con `aws amplifygen3 backend resume` (o al hacer un deploy).
+- No se crean recursos de EC2/CloudFront/RDS facturables. Los logs de CloudWatch tienen su propio free tier (5 GB/mes).
 
 ## Requisitos
 
-- AWS CLI v2 actualizado (incluye `aws amplifygen3`)
-- Sesión iniciada con `aws login` (cuenta `268439585551`, región `us-east-2`)
-- Node.js 22+ (el build en Amplify corre en Node.js 24)
-- Next.js `>= 15.5.15` (el adapter de Gen 3 no soporta Next.js 14; el proyecto usa `15.5.31`)
+- AWS CLI v2 actualizado (incluye `aws amplifygen3`).
+- Sesión iniciada con `aws login` (cuenta `268439585551`, región `us-east-2`).
+- Node.js 22+ y npm localmente.
+- Docker no es obligatorio.
 
-Verificar credenciales y app:
+## Archivos de despliegue
 
-```bash
-aws sts get-caller-identity
-aws amplifygen3 app list
-aws amplifygen3 app get --app unifix-ti
-```
+| Archivo | Para qué |
+|---|---|
+| `amplify.jsonc` | Config de la app: `backend: {}`, `servers.api` (entrypoint `backend/dist/main.js`, rutas `/api`, estático `web/out`) y build. |
+| `package.json` (raíz) | Scripts `build:amplify`, `deploy:amplify`, `seed:amplify`. |
+| `.amplifyignore` | Excluye mobile/, docs/, `web/out`, `backend/dist`, `.secrets/`, etc. del upload. |
+| `migrations/` | Migraciones de Amplify (`<14 dígitos>_nombre.sql`). Las aplica `deploy`. |
+| `scripts/amplify-postbuild.cjs` | Añade rewrites al manifest para las rutas HTML del export de Next (`/login` → `/login.html`, etc.). |
+| `scripts/seed-amplify.mjs` | Carga los datos demo en la BD de un entorno de Amplify. |
+| `backend/src/database/database.service.ts` | Conexión `pg` que usa `createDatabaseConnector()` de `@aws-amplifygen3/db-js` cuando corre en Amplify. |
 
-## Archivos de configuración
-
-- `web/amplify.jsonc` — config de la app (nombre, build y `root_directory: "web"`). Versionado en git.
-- `web/.gitignore` — ignora `/.amplify/` (salida local del adapter, no se commitea).
-- `web/next.config.js` — `output: 'standalone'` se mantiene; el adapter de Amplify lo usa para el bundle de OpenNext.
-
-Build local de verificación (opcional):
+## Desarrollo local (sin AWS)
 
 ```bash
+# Backend (con PostgreSQL local o Supabase en backend/.env)
+cd backend
+npm install
+npm run dev            # http://localhost:3002
+
+# Web
 cd web
-npm ci
-npx @aws-amplifygen3/adapter-nextjs
-# genera web/.amplify/deployment-manifest.json
+npm install
+npm run dev            # http://localhost:3001 (web/.env: NEXT_PUBLIC_API_URL=http://localhost:3002/api)
 ```
 
-## Comandos de deploy
-
-Ejecutar desde la raíz del repo (`unifix_ti/`). El flag `--filter web` indica que la app vive en el subdirectorio `web/`.
+Build local equivalente al de Amplify:
 
 ```bash
-# Preview (https://preview-3ysc--unifix-ti.amplify.app)
-aws amplifygen3 deploy --app unifix-ti --filter web
-
-# Producción (https://unifix-ti.amplify.app)
-aws amplifygen3 deploy --app unifix-ti --filter web -e production
-
-# Ver logs del build
-aws amplifygen3 deploy --app unifix-ti --filter web -e production --logs
-
-# Estado de la app y entornos
-aws amplifygen3 app get --app unifix-ti
-aws amplifygen3 deployment list --app unifix-ti -e production
+# PowerShell
+$env:NEXT_PUBLIC_API_URL="/api"; npm run build:amplify
+# bash
+NEXT_PUBLIC_API_URL=/api npm run build:amplify
 ```
+
+Genera `.amplify/` (manifest + compute + static) y aplica los rewrites de rutas.
+
+## Variables de entorno (Amplify)
+
+Se administran con el CLI; no van en `amplify.jsonc`. Se aplican en el siguiente deploy.
+
+```bash
+# API relativa al mismo origen (se inlinea al compilar Next)
+aws amplifygen3 var set NEXT_PUBLIC_API_URL "/api" --app unifix-ti -e preview -e production
+
+# Orígenes permitidos (CORS / Socket.IO)
+aws amplifygen3 var set CORS_ORIGIN "http://localhost:3000,http://localhost:3001,https://unifix-ti.amplify.app,https://preview-3ysc--unifix-ti.amplify.app" --app unifix-ti -e preview -e production
+
+# Secreto JWT (se pasa por stdin, nunca como argumento)
+printf %s "$JWT_SECRET" | aws amplifygen3 var set JWT_SECRET --secret --app unifix-ti -e preview -e production
+
+# Listar (los secretos se muestran enmascarados)
+aws amplifygen3 var list --app unifix-ti -e preview
+```
+
+No defines `NODE_ENV=production` como variable de Amplify (el adaptador ya lo pone en runtime y `npm ci` omitiría devDependencies). Tampoco hace falta `DATABASE_URL`: Amplify inyecta `AMPLIFY_BACKEND_BRANCH_ARN` y `AMPLIFY_DATABASE_HOST/PORT/NAME`.
+
+## Deploy
+
+Ejecutar desde la raíz del repo (`unifix_ti/`):
+
+```bash
+# Preview (por defecto)
+aws amplifygen3 deploy --app unifix-ti
+# o: npm run deploy:amplify
+
+# Producción
+aws amplifygen3 deploy --app unifix-ti -e production
+# o: npm run deploy:amplify:prod
+
+# Con logs del build en vivo
+aws amplifygen3 deploy --app unifix-ti --logs
+```
+
+El deploy hace, en orden:
+
+1. Sube el repo (menos `node_modules`, `.git`, `web/out`, `backend/dist`, `.amplify` y lo listado en `.gitignore`/`.amplifyignore`).
+2. Si la app aún no tiene backend, lo crea y aplica `migrations/` (en un entorno nuevo tarda unos segundos/minutos).
+3. Ejecuta `npm --prefix web ci && npm --prefix backend ci`.
+4. Ejecuta `npm run build:amplify`: export estático de Next (`web/out`), build NestJS (`backend/dist`), empaquetado con `@aws-amplifygen3/adapter-nodejs@1.0.0` y rewrites del manifest.
+5. Publica el CDN y el compute Node 24.
 
 Notas:
 
-- El deploy sube el working tree actual (sin `node_modules`, `.git` ni archivos ignorados por `.gitignore`). Hacer commit antes de desplegar si se quiere trazabilidad.
-- Si el nombre de la app no se pasa con `--app`, el CLI lo busca en `amplify.jsonc` dentro del directorio actual o `--filter`.
-- Un deploy nuevo tarda ~1 minuto; la URL puede tardar hasta 1 minuto más en propagarse a todos los edge locations.
+- Cada entorno (preview y production) tiene su **propia base de datos**. Producción parte vacía tras su primer deploy: hay que ejecutar el seed.
+- El nombre de la app sale de `amplify.jsonc`; el CLI también acepta `--app unifix-ti`.
+- El deploy sube el working tree actual (sin archivos ignorados). Hacer commit antes si se quiere trazabilidad.
 
-## Variables de entorno
+## Datos demo (seed)
 
-Se configuran con el CLI (no en `amplify.jsonc`) y aplican en el siguiente deploy. Las variables `NEXT_PUBLIC_*` se inlinean en el bundle del navegador al compilar, así que **hay que redeployar** después de cambiarlas.
-
-```bash
-# Backend NestJS (cuando esté desplegado)
-aws amplifygen3 var set NEXT_PUBLIC_API_URL https://<backend-url>/api --app unifix-ti -e preview -e production
-aws amplifygen3 var set NEXT_PUBLIC_SOCKET_URL https://<backend-url> --app unifix-ti -e preview -e production
-
-# Listar / consultar
-aws amplifygen3 var list --app unifix-ti -e production
-aws amplifygen3 var get NEXT_PUBLIC_API_URL --app unifix-ti -e production
-```
-
-Después de `var set`:
+Tras el primer deploy de cada entorno:
 
 ```bash
-aws amplifygen3 deploy --app unifix-ti --filter web
-aws amplifygen3 deploy --app unifix-ti --filter web -e production
+# Preview
+node scripts/seed-amplify.mjs preview
+
+# Producción
+node scripts/seed-amplify.mjs production
 ```
 
-### CORS en el backend
+El script obtiene credenciales temporales con `aws amplifygen3 db token` y ejecuta `backend/scripts/seed.mjs`. Carga:
 
-Cuando el backend esté en línea, `CORS_ORIGIN` debe incluir:
+- 5 usuarios (`admin@unifix.com`, `tec1@unifix.com`, `tec2@unifix.com`, `est1@unifix.com`, `est2@unifix.com`; contraseña `123456`)
+- 6 edificios, 34 aulas, 1159 activos y 38 tickets históricos
 
-```env
-CORS_ORIGIN=http://localhost:3000,http://localhost:3001,https://unifix-ti.amplify.app,https://preview-3ysc--unifix-ti.amplify.app
+Es re-ejecutable (usa `ON CONFLICT` / upserts).
+
+## Migraciones y base de datos
+
+- Las migraciones viven en `migrations/` con nombre `<14 dígitos>_descripcion.sql` (ej. `20261219000000_initial_schema.sql`).
+- Se aplican en orden; **nunca se edita una migración ya aplicada** (checksum). Para cambios de esquema se crea un archivo nuevo con timestamp posterior.
+- `deploy` ejecuta SQL destructivo sin preguntar: revisar antes de aplicarlo a producción.
+- Comandos útiles:
+
+```bash
+aws amplifygen3 migration list --app unifix-ti -e preview
+aws amplifygen3 db query "select count(*) from \"Ticket\"" --app unifix-ti -e preview
+aws amplifygen3 db query "select email, role from \"User\"" --app unifix-ti -e preview
+aws amplifygen3 backend info --app unifix-ti -e preview
 ```
 
-## Backend y base de datos (pendiente)
+> En Windows, si `db query` falla por certificado SSL, usar Docker o pasar un `psql` 16+ con `--psql <ruta>` o la variable `AWS_AMPLIFY_PSQL_BIN`.
 
-Amplify no ejecuta servidores NestJS persistentes ni PostgreSQL. Opciones sobre la mesa (misma cuenta `268439585551`, `us-east-2`; App Runner está bloqueado por el SCP de la organización):
+## Verificar el despliegue
 
-1. **EC2 + Docker Compose (recomendado por costo/simplicidad):** una instancia corre `backend` + `postgres` (ver `docker-compose.yml`), con HTTPS vía CloudFront o Caddy. Costo aproximado ~$8-12/mes.
-2. **ECS Fargate + RDS PostgreSQL:** contenedor gestionado + base administrada, más escalable y costoso (~$40-60/mes).
+```bash
+# Salud del API
+curl https://preview-3ysc--unifix-ti.amplify.app/api/health
 
-Al desplegar el backend:
+# Login admin (devuelve JWT)
+curl -X POST https://preview-3ysc--unifix-ti.amplify.app/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@unifix.com","password":"123456"}'
 
-1. Aplicar esquema y seed (`backend/supabase-schema.sql`, `npm run db:seed`).
-2. Definir `DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN` y `CORS_ORIGIN`.
-3. Verificar `GET /api/health` y `/api/docs`.
-4. Configurar `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_SOCKET_URL` en Amplify y redeployar.
+# Páginas estáticas (recarga directa)
+curl -I https://preview-3ysc--unifix-ti.amplify.app/login
+curl -I https://preview-3ysc--unifix-ti.amplify.app/tickets
+```
+
+En producción, usar https://unifix-ti.amplify.app.
 
 ## Mobile (Expo/EAS)
 
-La app mobile no usa la URL de Amplify; consume el backend. Cuando exista la URL pública del backend:
+`mobile/eas.json` ya apunta a los entornos de Amplify:
 
-1. Actualizar `EXPO_PUBLIC_API_URL` y `EXPO_PUBLIC_SOCKET_URL` en `mobile/eas.json` (perfiles `preview` y `production`) y `mobile/.env`.
-2. Recompilar el APK/AAB:
+- `preview`: `EXPO_PUBLIC_API_URL=https://preview-3ysc--unifix-ti.amplify.app/api`
+- `production`: `EXPO_PUBLIC_API_URL=https://unifix-ti.amplify.app/api`
+
+Recompilar APK/AAB:
 
 ```bash
 cd mobile
 npx eas build --platform android --profile preview
 ```
 
+El motor de sockets no se usa en Amplify (no hay WebSockets); la app mobile funciona vía REST.
+
+## Limitaciones del plan Basic en Amplify
+
+| Tema | Estado |
+|---|---|
+| **WebSockets / Socket.IO** | No soportados: la web usa polling cada 20 s para tickets y notificaciones. |
+| **Timeout por petición** | ~30 s por defecto (configurable desde la consola). |
+| **Cold start** | El primer request tras inactividad puede tardar unos segundos (NestJS + conexión a la BD). |
+| **Pausa por inactividad** | Tras 7 días sin tráfico Amplify pausa el backend; reanudar con `aws amplifygen3 backend resume --app unifix-ti -e <env>`. |
+| **Límite BCU** | 100 BCU-h/mes por backend; si se agota, el backend se pausa hasta el siguiente ciclo. |
+| **Almacenamiento** | 1 GB por rama (2 GB por cuenta). |
+| **Cron / jobs** | Sin tareas programadas; no se usan en el backend actual. |
+
 ## Troubleshooting
 
-| Problema | Solución |
-|----------|----------|
-| Build falla con `Next.js <version> is below the supported range` | El adapter Gen 3 requiere Next.js `>= 15.5.15`; actualizar `next` en `web/` |
-| `build output directory does not exist: .amplify` | Verificar que `deploy.build` sea `npx @aws-amplifygen3/adapter-nextjs` y que `next.config.js` no haya cambiado el `distDir` |
-| Login no funciona en la web publicada | Falta backend + `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_SOCKET_URL` configurados y redeploy |
-| Error `App with name 'unifix-ti' not found` | Verificar región (`us-east-2`); la app vive en la región donde se creó |
-| No se puede usar Amplify en otra región | El SCP de la organización solo permite Amplify en `us-east-2` |
+| Síntoma | Causa probable / solución |
+|---|---|
+| Build falla con `NODE_ENV=production` definido | Quitar la variable: `aws amplifygen3 var unset NODE_ENV --app unifix-ti -e preview` |
+| `/login` o `/tickets` dan 404/403 al recargar | Revisar `scripts/amplify-postbuild.cjs` y el manifest generado (debe incluir rewrites a `*.html`). |
+| Login responde 401 `Credenciales inválidas` | La BD está vacía: ejecutar `node scripts/seed-amplify.mjs <env>`. |
+| `42501` / sin acceso a tablas dentro de la app | La app debe ejecutarse en Amplify con las variables `AMPLIFY_BACKEND_BRANCH_ARN`/`AMPLIFY_DATABASE_*`; no definas `DATABASE_URL` en Amplify. |
+| El backend arranca pero no conecta a la BD | Verificar `aws amplifygen3 app get --app unifix-ti` (Backend READY) y que el deploy haya corrido con `backend: {}`. |
+| `PGRST`/Data API no responde | No se usa la Data API: las tablas tienen RLS sin políticas y permisos revocados para `anon`/`authenticated`. El acceso es solo vía NestJS con `amplify_admin`. |
+| Cambios en `NEXT_PUBLIC_API_URL` no se reflejan | Es variable de build: redeployar después de `var set`. |
+| Migración rechazada por nombre | Debe llamarse `AAAAmmDDHHMMSS_descripcion.sql` (14 dígitos) y ordenar después de las ya aplicadas. |
+| Ver errores de runtime | `aws amplifygen3 logs get --app unifix-ti -e preview --since 30m` |

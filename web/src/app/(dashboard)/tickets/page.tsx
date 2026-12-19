@@ -11,7 +11,6 @@ import { IntroMetric, PageIntro } from '@/components/ui/page-intro'
 import { useToast } from '@/components/ui/toaster'
 import { api, getSessionUser } from '@/lib/api'
 import { canManageTickets } from '@/lib/roles'
-import { useSocketTickets } from '@/lib/socket'
 import { formatDateTime, priorityColor, priorityLabel, statusColor, statusLabel } from '@/lib/utils'
 
 interface Ticket {
@@ -79,30 +78,24 @@ export default function TicketsPage() {
         if (session?.role === 'ADMIN') {
           const [ticketData, users] = await Promise.all([ticketPromise, api.getUsers()])
           setTickets(ticketData)
+          setSelectedTicket((current) => current ? (ticketData.find((t: Ticket) => t.id === current.id) || current) : current)
           setTechnicians(users.filter((user) => user.role === 'TECHNICIAN'))
           return
         }
 
         const ticketData = await ticketPromise
         setTickets(ticketData)
+        setSelectedTicket((current) => current ? (ticketData.find((t: Ticket) => t.id === current.id) || current) : current)
       } catch (error) {
         console.error(error)
       }
     }
 
     load()
+    // Polling cada 20 s (Amplify Gen 3 no soporta WebSockets)
+    const timer = setInterval(load, 20000)
+    return () => clearInterval(timer)
   }, [managerMode, session?.role])
-
-  useSocketTickets(
-    useCallback((ticket: Ticket) => {
-      setTickets((current) => [ticket, ...current])
-      toast({ title: 'Nuevo ticket', description: ticket.title, variant: 'info' })
-    }, [toast]),
-    useCallback((ticket: Ticket) => {
-      setTickets((current) => current.map((t) => t.id === ticket.id ? ticket : t))
-      setSelectedTicket((current) => current?.id === ticket.id ? ticket : current)
-    }, []),
-  )
 
   useEffect(() => {
     setSelectedAssignee(selectedTicket?.assignedTo?.id || '')

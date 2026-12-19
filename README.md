@@ -10,9 +10,11 @@ Tres capas independientes (sin monorepo tooling):
 
 | Capa | Tech Stack | Puerto |
 |------|------------|--------|
-| **Backend** | NestJS + pg + PostgreSQL 16 | 3002 |
-| **Web** | Next.js 15 + Tailwind CSS | 3001 |
-| **Mobile** | Expo SDK 51 (React Native) | — |
+| **Backend** | NestJS + `@aws-amplifygen3/db-js` + PostgreSQL gestionado (Amplify Gen 3) | 3002 |
+| **Web** | Next.js 15 (export estático) + Tailwind CSS — Amplify Hosting | 3001 |
+| **Mobile** | Expo SDK 51 (React Native) — EAS Build | — |
+
+Despliegue en AWS: **una sola app de Amplify Gen 3** (plan Basic gratis) con frontend, API NestJS y PostgreSQL gestionado en `https://unifix-ti.amplify.app`.
 
 ---
 
@@ -129,9 +131,7 @@ GET    /api/users                # Solo admin
 ```bash
 cd web
 npm run dev        # http://localhost:3001
-npm run build      # Build producción
-npm run start      # Servir build (puerto 3000 por defecto)
-npm run start -- -p 3001  # Puerto 3001
+npm run build      # Export estático → web/out
 npm run lint       # ESLint
 ```
 
@@ -184,8 +184,9 @@ npx expo export --platform web  # Export estático web
 ### Configuración
 
 - Entry point: `expo-router/entry` (debe coincidir con `main` en package.json)
-- API hardcodeada a `localhost:3002` en `mobile/lib/api.ts`
+- API vía `EXPO_PUBLIC_API_URL`; `eas.json` apunta a Amplify (`preview`/`production`), local usa `http://localhost:3002/api`
 - `react-native-screens` requiere `--ignore-scripts` en install
+- En Amplify no hay WebSockets: la app mobile funciona por REST
 
 ### Errores Comunes
 
@@ -197,25 +198,29 @@ npx expo export --platform web  # Export estático web
 
 ---
 
-## Despliegue en AWS Amplify
+## Despliegue en AWS Amplify (Gen 3 — plan Basic gratis)
 
-El frontend está desplegado con **AWS Amplify Gen 3** (cuenta `268439585551`, región `us-east-2`):
+Todo el proyecto corre en **una sola app de AWS Amplify Gen 3** (cuenta `268439585551`, región `us-east-2`, plan Basic $0/mes):
 
 - **Producción:** https://unifix-ti.amplify.app
 - **Preview:** https://preview-3ysc--unifix-ti.amplify.app
-- **App Amplify:** `unifix-ti` — root dir `web`, build `npx @aws-amplifygen3/adapter-nextjs`, output `.amplify`
+- **App Amplify:** `unifix-ti` — frontend estático (`web/out`) + API NestJS en `/api` (compute Node 24 con `adapter-nodejs`) + PostgreSQL gestionado (`@aws-amplifygen3/db-js`, migraciones en `migrations/`).
+- El backend mantiene su auth JWT propia; las tablas tienen RLS y permisos revocados para `anon`/`authenticated` (no se usa la Data API).
+- Sin WebSockets en Amplify: tickets y notificaciones usan polling cada 20 s.
 
 ```bash
-# Deploy a preview
-aws amplifygen3 deploy --app unifix-ti --filter web
+# Deploy a preview (aplica migraciones y crea el backend si no existe)
+aws amplifygen3 deploy --app unifix-ti
 
 # Deploy a producción
-aws amplifygen3 deploy --app unifix-ti --filter web -e production
+aws amplifygen3 deploy --app unifix-ti -e production
+
+# Cargar datos demo en la BD de cada entorno
+node scripts/seed-amplify.mjs preview
+node scripts/seed-amplify.mjs production
 ```
 
-> **Nota:** el backend NestJS (Socket.IO) y PostgreSQL no pueden correr en Amplify; quedan pendientes de desplegar en AWS. Mientras tanto `NEXT_PUBLIC_API_URL` usa el default `http://localhost:3002/api`, por lo que el login no funciona en la web publicada. Al desplegar el backend hay que definir `NEXT_PUBLIC_API_URL` y `NEXT_PUBLIC_SOCKET_URL` y redeployar.
-
-Guía completa en [`docs/deploy-aws-amplify.md`](docs/deploy-aws-amplify.md).
+Variables necesarias en Amplify (ya configuradas): `NEXT_PUBLIC_API_URL=/api`, `CORS_ORIGIN`, y `JWT_SECRET` (secreto). Comandos de deploy, migraciones, seed, límites del plan y troubleshooting en [`docs/deploy-aws-amplify.md`](docs/deploy-aws-amplify.md).
 
 ---
 
@@ -293,7 +298,9 @@ node student-test.js     # 17 tests: flujo completo estudiante
 | Mobile no instala | Usar `--ignore-scripts` |
 | Errores de BD | Aplicar `backend/supabase-schema.sql` y correr `npm run db:seed` |
 | Login falla en QA | Backend en 3002, Web en 3001, API_URL en `web/src/lib/api.ts` → `localhost:3002/api` |
-| Login falla en Amplify | Falta desplegar backend y configurar `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_SOCKET_URL` con `aws amplifygen3 var set` y redeployar |
+| Login falla en Amplify (401) | La BD está vacía: correr `node scripts/seed-amplify.mjs <env>`; verificar `NEXT_PUBLIC_API_URL=/api` en Amplify y redeployar |
+| Recargar `/login` o `/tickets` da 404 en Amplify | Revisar `scripts/amplify-postbuild.cjs` y el manifest `.amplify/deployment-manifest.json` |
+| Backend pausado en Amplify | Plan Basic lo pausa tras 7 días de inactividad: `aws amplifygen3 backend resume --app unifix-ti -e <env>` |
 | Puerto 3001 ocupado | `netstat -ano \| findstr :3001` → `Stop-Process -Id <PID> -Force` |
 
 ---
@@ -302,21 +309,25 @@ node student-test.js     # 17 tests: flujo completo estudiante
 
 ```
 unifix_ti/
-├── backend/          # NestJS API
+├── amplify.jsonc     # Config AWS Amplify Gen 3 (web + API NestJS + backend)
+├── package.json      # Scripts build:amplify / deploy:amplify / seed:amplify
+├── .amplifyignore
+├── migrations/       # Migraciones SQL para el PostgreSQL gestionado
+├── scripts/          # amplify-postbuild.cjs, seed-amplify.mjs
+├── backend/          # NestJS API (usa @aws-amplifygen3/db-js en Amplify)
 │   ├── scripts/      # Seed (seed.mjs)
 │   ├── src/
 │   │   ├── modules/  # Módulos por dominio
 │   │   └── main.ts   # Entry point
 │   ├── supabase-schema.sql
 │   └── dist/         # Build output
-├── web/              # Next.js 15 App Router
-│   ├── amplify.jsonc # Config AWS Amplify Gen 3
+├── web/              # Next.js 15 App Router (export estático → out/)
 │   ├── src/
 │   │   ├── app/      # Route groups: (auth), (dashboard)
 │   │   ├── components/
 │   │   └── lib/
 │   └── public/
-├── mobile/           # Expo + Expo Router
+├── mobile/           # Expo + Expo Router (EAS)
 │   ├── app/          # File-based routing
 │   ├── lib/
 │   └── components/

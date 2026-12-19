@@ -15,8 +15,8 @@
     "preview": {
       "distribution": "internal",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://unifix-production.up.railway.app/api",
-        "EXPO_PUBLIC_SOCKET_URL": "https://unifix-production.up.railway.app",
+        "EXPO_PUBLIC_API_URL": "https://preview-3ysc--unifix-ti.amplify.app/api",
+        "EXPO_PUBLIC_SOCKET_URL": "https://preview-3ysc--unifix-ti.amplify.app",
         "EXPO_PUBLIC_EAS_PROJECT_ID": "dbea8321-d503-42e1-8e90-0b7ac3370fa7"
       },
       "android": {
@@ -25,8 +25,8 @@
     },
     "production": {
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://unifix-production.up.railway.app/api",
-        "EXPO_PUBLIC_SOCKET_URL": "https://unifix-production.up.railway.app",
+        "EXPO_PUBLIC_API_URL": "https://unifix-ti.amplify.app/api",
+        "EXPO_PUBLIC_SOCKET_URL": "https://unifix-ti.amplify.app",
         "EXPO_PUBLIC_EAS_PROJECT_ID": "dbea8321-d503-42e1-8e90-0b7ac3370fa7"
       },
       "android": {

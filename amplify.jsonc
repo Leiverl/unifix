@@ -1,0 +1,16 @@
+{
+  "name": "unifix-ti",
+  "deploy": {
+    "install": "npm --prefix web ci && npm --prefix backend ci",
+    "build": "npm run build:amplify",
+    "output_directory": ".amplify"
+  },
+  "backend": {},
+  "servers": {
+    "api": {
+      "entrypoint": "backend/dist/main.js",
+      "routes": ["/api"],
+      "static_directory": "web/out"
+    }
+  }
+}

@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe, Logger } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
 import * as compression from 'compression';
 import { GlobalExceptionFilter } from './filters/global-exception.filter';
@@ -9,7 +10,12 @@ import { GlobalExceptionFilter } from './filters/global-exception.filter';
 async function bootstrap() {
   const logger = new Logger('Bootstrap');
 
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // AWS Amplify (adapter-nodejs) pasa por 4 proxies delante del servidor.
+  if (process.env.AWS_LAMBDA_HTTP_ENDPOINT || process.env.AMPLIFY_BACKEND_BRANCH_ARN) {
+    app.set('trust proxy', 4);
+  }
 
   // Global exception filter: hide stack traces in production
   app.useGlobalFilters(new GlobalExceptionFilter());
@@ -61,9 +67,10 @@ async function bootstrap() {
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
 
-  const port = process.env.PORT || 3000;
-  await app.listen(port);
-  logger.log(`UniFix TI Backend running on port ${port}`);
+  const port = Number(process.env.PORT) || 3000;
+  const host = process.env.HOST || '0.0.0.0';
+  await app.listen(port, host);
+  logger.log(`UniFix TI Backend running on ${host}:${port}`);
   logger.log(`Swagger docs: http://localhost:${port}/api/docs`);
 }
 bootstrap();

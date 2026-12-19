@@ -7,6 +7,6 @@ export class NotificationsGateway {
   server: Server;
 
   sendNotification(userId: string, notification: any) {
-    this.server.to(`user-${userId}`).emit('notification', notification);
+    this.server?.to(`user-${userId}`).emit('notification', notification);
   }
 }

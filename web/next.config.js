@@ -1,6 +1,7 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  output: 'standalone',
+  // Export estático: Amplify Gen 3 (adapter-nodejs) sirve web/out junto al API NestJS
+  output: 'export',
   images: { unoptimized: true },
   experimental: {
     optimizePackageImports: [

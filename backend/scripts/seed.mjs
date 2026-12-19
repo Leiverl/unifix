@@ -1,14 +1,23 @@
 import pg from 'pg';
-import bcrypt from 'bcrypt';
+import bcrypt from 'bcryptjs';
 import { randomUUID } from 'crypto';
 
 const { Pool } = pg;
 
 async function main() {
   const DATABASE_URL = process.env.DATABASE_URL;
-  if (!DATABASE_URL) { console.error('DATABASE_URL required'); process.exit(1); }
+  const hasPgEnv = process.env.PGHOST && process.env.PGUSER && process.env.PGDATABASE;
+  if (!DATABASE_URL && !hasPgEnv) {
+    console.error('DATABASE_URL or PGHOST/PGPORT/PGUSER/PGPASSWORD/PGDATABASE required');
+    process.exit(1);
+  }
 
-  const pool = new Pool({ connectionString: DATABASE_URL, max: 1, connectionTimeoutMillis: 15000, ssl: { rejectUnauthorized: false } });
+  const pool = new Pool({
+    ...(DATABASE_URL ? { connectionString: DATABASE_URL } : {}),
+    max: 1,
+    connectionTimeoutMillis: 15000,
+    ssl: { rejectUnauthorized: false },
+  });
   const client = await pool.connect();
   console.log('Connected. Seeding FIC UTMACH data...\n');
 
