@@ -2,64 +2,52 @@
 
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
-import { memo, useCallback, useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
+  BarChart3,
   Bell,
   Building2,
   CheckCheck,
-  Mail,
+  ChevronRight,
   LayoutDashboard,
   LogOut,
+  Mail,
   Menu,
-  Pencil,
-  QrCode,
-  Radar,
+  Plus,
   Save,
   ShieldCheck,
   Ticket,
+  Trash2,
   Trophy,
   Users,
-  UserRound,
-  Wrench,
   X,
 } from 'lucide-react'
 import { api, ApiNotification, clearSession, getSessionUser, saveSessionUser, SessionUser } from '@/lib/api'
-import { allowedRoutesForRole, canAccessRoute, canViewAnalytics, defaultRouteForRole } from '@/lib/roles'
+import { allowedRoutesForRole, canAccessRoute, defaultRouteForRole } from '@/lib/roles'
 import { useSocketNotifications } from '@/lib/socket'
-import { cn, formatCompactNumber, initials, roleLabel } from '@/lib/utils'
+import { cn, formatCompactNumber, formatTimeAgo, initials, roleLabel } from '@/lib/utils'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
 import { useToast } from '@/components/ui/toaster'
+import { Button } from '@/components/ui/button'
 
 const navItems = [
-  { href: '/', label: 'Centro', icon: LayoutDashboard },
-  { href: '/classrooms', label: 'Espacios', icon: Building2 },
+  { href: '/', label: 'Inicio', icon: LayoutDashboard },
+  { href: '/classrooms', label: 'Aulas', icon: Building2 },
   { href: '/tickets', label: 'Incidentes', icon: Ticket },
-  { href: '/analytics', label: 'Radar', icon: Radar },
-  { href: '/users', label: 'Equipo', icon: Users },
-  { href: '/gamification', label: 'Impulso', icon: Trophy },
-  { href: '/qrcodes', label: 'QR', icon: QrCode },
+  { href: '/analytics', label: 'Analítica', icon: BarChart3 },
+  { href: '/users', label: 'Usuarios', icon: Users },
+  { href: '/gamification', label: 'Logros', icon: Trophy },
+  { href: '/qrcodes', label: 'Códigos QR', icon: ShieldCheck },
 ]
 
-const SidebarCard = memo(function SidebarCard({ label, value, hint, icon: Icon, color }: { label: string; value: string | number; hint: string; icon: typeof Bell; color: string }) {
-  return (
-    <div className="flex items-center gap-3 rounded-xl bg-card border border-border p-3.5">
-      <div className={cn('flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-white text-sm', color)}>
-        <Icon className="h-4 w-4" />
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] uppercase tracking-widest text-stone-400 font-medium">{label}</p>
-        <p className="text-lg font-bold text-stone-800 leading-tight">{value}</p>
-        <p className="text-[11px] text-stone-400 truncate">{hint}</p>
-      </div>
-    </div>
-  )
-})
+const easeOut = [0.23, 1, 0.32, 1] as const
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const router = useRouter()
   const { toast } = useToast()
+  const reduceMotion = useReducedMotion()
   const [user, setUser] = useState<SessionUser | null>(null)
   const [unreadCount, setUnreadCount] = useState(0)
   const [ready, setReady] = useState(false)
@@ -68,8 +56,9 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   const [profileOpen, setProfileOpen] = useState(false)
   const [notifications, setNotifications] = useState<ApiNotification[]>([])
   const [notificationsLoading, setNotificationsLoading] = useState(false)
+  const [notificationsError, setNotificationsError] = useState(false)
   const [profileSaving, setProfileSaving] = useState(false)
-  const [profileFeedback, setProfileFeedback] = useState<string | null>(null)
+  const [profileFeedback, setProfileFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [profileForm, setProfileForm] = useState({ name: '', email: '', password: '' })
   const [logoutDialogOpen, setLogoutDialogOpen] = useState(false)
 
@@ -96,8 +85,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return navItems.filter((item) => allowed.has(item.href))
   }, [user])
 
+  const currentNav = useMemo(() => filteredNavItems.find((item) => item.href === pathname), [filteredNavItems, pathname])
   const hasRouteAccess = useMemo(() => (user ? canAccessRoute(user.role, pathname) : false), [pathname, user])
-  const activeLabel = useMemo(() => filteredNavItems.find((item) => item.href === pathname)?.label || 'Centro', [filteredNavItems, pathname])
 
   useEffect(() => {
     if (!user) return
@@ -111,12 +100,42 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     }
   }, [hasRouteAccess, pathname, router, user])
 
-  useEffect(() => { setMobileMenu(false) }, [pathname])
+  useEffect(() => {
+    setMobileMenu(false)
+    setNotificationsOpen(false)
+    setProfileOpen(false)
+  }, [pathname])
 
   useEffect(() => {
     if (!user) return
     setProfileForm({ name: user.name, email: user.email, password: '' })
   }, [user])
+
+  useEffect(() => {
+    if (!mobileMenu) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMobileMenu(false)
+    }
+    document.addEventListener('keydown', onKey)
+    const previous = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.body.style.overflow = previous
+    }
+  }, [mobileMenu])
+
+  useEffect(() => {
+    if (!notificationsOpen && !profileOpen) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setNotificationsOpen(false)
+        setProfileOpen(false)
+      }
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [notificationsOpen, profileOpen])
 
   useSocketNotifications(
     useCallback((notification: ApiNotification) => {
@@ -129,9 +148,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   useEffect(() => {
     if (!notificationsOpen || !user) return
     setNotificationsLoading(true)
+    setNotificationsError(false)
     api.getNotifications()
       .then((items) => setNotifications(items))
-      .catch(() => setNotifications([]))
+      .catch(() => { setNotifications([]); setNotificationsError(true) })
       .finally(() => setNotificationsLoading(false))
   }, [notificationsOpen, user])
 
@@ -155,11 +175,11 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setUser(updated)
       saveSessionUser(updated)
       setProfileForm((current) => ({ ...current, password: '' }))
-      setProfileFeedback('Perfil actualizado correctamente.')
+      setProfileFeedback({ type: 'success', text: 'Perfil actualizado correctamente.' })
       toast({ title: 'Perfil actualizado', variant: 'success' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo actualizar el perfil.'
-      setProfileFeedback(msg)
+      setProfileFeedback({ type: 'error', text: msg })
       toast({ title: 'Error al actualizar', description: msg, variant: 'error' })
     } finally {
       setProfileSaving(false)
@@ -167,69 +187,94 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }, [profileForm.email, profileForm.name, profileForm.password, toast])
 
   const handleMarkAllRead = useCallback(async () => {
-    await api.markAllNotificationsRead()
-    setNotifications((current) => current.map((item) => ({ ...item, read: true })))
-    setUnreadCount(0)
-    toast({ title: 'Todo leído', description: 'Todas las notificaciones fueron marcadas como leídas.', variant: 'success' })
+    try {
+      await api.markAllNotificationsRead()
+      setNotifications((current) => current.map((item) => ({ ...item, read: true })))
+      setUnreadCount(0)
+      toast({ title: 'Todo leído', description: 'Todas las notificaciones fueron marcadas como leídas.', variant: 'success' })
+    } catch {
+      toast({ title: 'No se pudo actualizar', description: 'Intenta nuevamente en unos segundos.', variant: 'error' })
+    }
   }, [toast])
 
   const handleMarkRead = useCallback(async (id: string) => {
-    await api.markNotificationRead(id)
-    setNotifications((current) => current.map((item) => item.id === id ? { ...item, read: true } : item))
-    setUnreadCount((current) => Math.max(0, current - 1))
-  }, [])
+    try {
+      await api.markNotificationRead(id)
+      setNotifications((current) => current.map((item) => item.id === id ? { ...item, read: true } : item))
+      setUnreadCount((current) => Math.max(0, current - 1))
+    } catch {
+      toast({ title: 'No se pudo marcar como leída', variant: 'error' })
+    }
+  }, [toast])
 
   const handleDeleteNotification = useCallback(async (id: string) => {
     const target = notifications.find((item) => item.id === id)
-    await api.deleteNotification(id)
-    setNotifications((current) => current.filter((item) => item.id !== id))
-    if (target && !target.read) {
-      setUnreadCount((current) => Math.max(0, current - 1))
+    try {
+      await api.deleteNotification(id)
+      setNotifications((current) => current.filter((item) => item.id !== id))
+      if (target && !target.read) {
+        setUnreadCount((current) => Math.max(0, current - 1))
+      }
+      toast({ title: 'Notificación eliminada', variant: 'info' })
+    } catch {
+      toast({ title: 'No se pudo eliminar', variant: 'error' })
     }
-    toast({ title: 'Notificación eliminada', variant: 'info' })
   }, [notifications, toast])
 
   if (!ready || !user || !hasRouteAccess) {
     const isReady = ready && user
     return (
-      <div className="flex min-h-screen items-center justify-center bg-base text-stone-600">
-        <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-6 py-5 text-sm">
-          <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-warm-600 border-t-transparent" />
-          {isReady ? 'Redirigiendo...' : 'Iniciando...'}
+      <div className="flex min-h-[100dvh] items-center justify-center bg-ink-950">
+        <div className="flex items-center gap-3 rounded-2xl border border-border bg-card px-5 py-4 text-sm text-fg-muted">
+          <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-signal border-t-transparent" aria-hidden="true" />
+          {isReady ? 'Redirigiendo…' : 'Cargando tu sesión…'}
         </div>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-base">
+    <div className="min-h-[100dvh] bg-ink-950 bg-signal-glow bg-no-repeat lg:flex">
+      <a
+        href="#contenido"
+        className="sr-only z-[100] rounded-xl bg-signal px-4 py-2 text-sm font-semibold text-ink-950 focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+      >
+        Saltar al contenido
+      </a>
+
       <ConfirmDialog
         open={logoutDialogOpen}
         onOpenChange={setLogoutDialogOpen}
         title="Cerrar sesión"
-        description="¿Estás seguro de que quieres cerrar sesión? Se borrarán tus credenciales locales."
+        description="¿Seguro que quieres salir? Se borrarán tus credenciales locales en este dispositivo."
         confirmLabel="Cerrar sesión"
         cancelLabel="Cancelar"
         variant="danger"
         onConfirm={handleLogout}
       />
 
-      <header className="sticky top-0 z-50 border-b border-border bg-base/95">
-        <div className="mx-auto flex h-14 max-w-[1760px] items-center justify-between px-4 lg:px-6">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setMobileMenu(!mobileMenu)} className="mr-1 rounded-lg p-1.5 text-stone-400 hover:bg-raised lg:hidden" aria-label={mobileMenu ? 'Cerrar menú' : 'Abrir menú'}>
-              {mobileMenu ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
-            </button>
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-warm-600">
-              <ShieldCheck className="h-5 w-5 text-white" aria-hidden="true" />
-            </div>
-            <div className="hidden sm:block">
-              <p className="text-sm font-bold text-stone-800 leading-none">UniFix TI</p>
-              <p className="text-[11px] text-stone-400">FIC - UTMACH</p>
-            </div>
-          </div>
+      {/* Sidebar escritorio */}
+      <aside className="print-hide hidden lg:flex lg:w-[248px] lg:shrink-0 lg:flex-col lg:border-r lg:border-white/[0.06] lg:bg-ink-900/70">
+        <div className="sticky top-0 flex h-[100dvh] flex-col px-4 py-5">
+          <Link href="/" className="flex items-center gap-3 rounded-xl px-2 py-1.5" aria-label="UniFix TI — Inicio">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-signal/30 bg-signal/10 text-signal-300">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <span>
+              <span className="block font-display text-[17px] font-semibold leading-none tracking-tight text-fg">UniFix TI</span>
+              <span className="mt-1 block font-mono text-[10px] uppercase tracking-[0.14em] text-fg-faint">FIC · UTMACH</span>
+            </span>
+          </Link>
 
-          <nav className="hidden lg:flex items-center gap-0.5">
+          <Link
+            href="/classrooms"
+            className="btn-press focus-ring mt-6 flex h-11 items-center justify-center gap-2 rounded-xl bg-signal text-sm font-semibold text-ink-950 hover:bg-signal-400"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
+            Reportar incidencia
+          </Link>
+
+          <nav className="mt-6 flex flex-1 flex-col gap-1" aria-label="Navegación principal">
             {filteredNavItems.map((item) => {
               const Icon = item.icon
               const active = pathname === item.href
@@ -237,38 +282,91 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <Link
                   key={item.href}
                   href={item.href}
+                  aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] transition-colors',
-                    active
-                      ? 'bg-warm-50 text-warm-700 font-medium'
-                      : 'text-stone-500 hover:text-stone-800 hover:bg-raised',
+                    'focus-ring group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm transition-colors duration-150',
+                    active ? 'bg-white/[0.06] font-semibold text-fg' : 'text-fg-muted hover:bg-white/[0.035] hover:text-fg',
                   )}
                 >
-                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {active && (
+                    <motion.span
+                      layoutId="nav-active"
+                      className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-full bg-signal"
+                      transition={{ duration: reduceMotion ? 0 : 0.2, ease: easeOut }}
+                    />
+                  )}
+                  <Icon className={cn('h-[18px] w-[18px]', active ? 'text-signal-300' : 'text-fg-faint group-hover:text-fg-soft')} aria-hidden="true" />
                   {item.label}
                 </Link>
               )
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => {
-                setNotificationsOpen((current) => !current)
-                setProfileOpen(false)
-              }}
-              className="relative rounded-lg p-2 text-stone-400 hover:bg-raised hover:text-stone-700 transition-colors"
-              aria-label={`Notificaciones${unreadCount > 0 ? ` (${unreadCount} sin leer)` : ''}`}
-            >
-              <Bell className="h-4.5 w-4.5" aria-hidden="true" />
-              {unreadCount > 0 && (
-                <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
-                  {unreadCount}
-                </span>
-              )}
-            </button>
+          <div className="mt-4 rounded-2xl border border-white/[0.07] bg-card p-3.5">
+            <div className="flex items-center gap-3">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-signal/25 bg-signal/10 font-mono text-[11px] font-semibold text-signal-300">
+                {initials(user.name)}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13px] font-semibold text-fg">{user.name}</p>
+                <p className="truncate font-mono text-[10px] uppercase tracking-[0.1em] text-fg-faint">{roleLabel(user.role)}</p>
+              </div>
+            </div>
+            <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-3 text-[11px] text-fg-muted">
+              <span className="font-mono tabular">Nivel {user.level}</span>
+              <span className="font-mono text-signal-300 tabular">{formatCompactNumber(user.points)} pts</span>
+            </div>
+          </div>
+        </div>
+      </aside>
 
-            <div className="flex items-center gap-2 rounded-lg border border-border bg-card px-2 py-1.5">
+      {/* Header + contenido */}
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="print-hide sticky top-0 z-40 border-b border-white/[0.06] bg-ink-950/80 backdrop-blur-xl">
+          <div className="mx-auto flex h-[60px] max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setMobileMenu(true)}
+                className="focus-ring btn-press flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-fg-soft hover:bg-white/[0.04] lg:hidden"
+                aria-label="Abrir menú"
+                aria-expanded={mobileMenu}
+              >
+                <Menu className="h-5 w-5" aria-hidden="true" />
+              </button>
+              <div className="flex items-center gap-2 lg:hidden">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-signal/30 bg-signal/10 text-signal-300">
+                  <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                </span>
+                <span className="font-display text-sm font-semibold text-fg">UniFix TI</span>
+              </div>
+              <div className="hidden min-w-0 lg:block">
+                <p className="truncate font-display text-[15px] font-semibold tracking-tight text-fg">{currentNav?.label || 'UniFix TI'}</p>
+                <p className="truncate font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">
+                  {new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' })}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotificationsOpen((current) => !current)
+                  setProfileOpen(false)
+                }}
+                className="focus-ring btn-press relative flex h-10 w-10 items-center justify-center rounded-xl border border-transparent text-fg-muted transition-colors hover:border-border hover:bg-card hover:text-fg"
+                aria-label={`Notificaciones${unreadCount > 0 ? ` (${unreadCount} sin leer)` : ''}`}
+                aria-expanded={notificationsOpen}
+              >
+                <Bell className="h-[18px] w-[18px]" aria-hidden="true" />
+                {unreadCount > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-signal px-1 font-mono text-[9px] font-bold text-ink-950">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -276,209 +374,368 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   setNotificationsOpen(false)
                   setProfileFeedback(null)
                 }}
-                className="flex items-center gap-2 rounded-md pr-1 text-left"
+                className="focus-ring btn-press flex h-10 items-center gap-2 rounded-xl border border-border bg-card pl-1.5 pr-2.5 text-left transition-colors hover:border-white/15 hover:bg-raised"
+                aria-label={`Perfil de ${user.name}`}
+                aria-expanded={profileOpen}
               >
-                <div className="flex h-7 w-7 items-center justify-center rounded-md bg-warm-100 text-[11px] font-bold text-warm-700">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-signal/10 font-mono text-[10px] font-bold text-signal-300">
                   {initials(user.name)}
-                </div>
-                <div className="hidden sm:block">
-                  <p className="text-xs font-medium text-stone-800 leading-none">{user.name}</p>
-                  <p className="text-[10px] text-stone-400">{roleLabel(user.role)} · {formatCompactNumber(user.points)} pts</p>
-                </div>
-              </button>
-              <button onClick={() => setLogoutDialogOpen(true)} className="ml-1 rounded-md p-1 text-stone-400 hover:bg-raised hover:text-stone-700 transition-colors" aria-label="Cerrar sesión">
-                <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </div>
-      </header>
-
-      {mobileMenu && (
-        <motion.div
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.15 }}
-          className="fixed inset-x-0 top-14 z-40 border-b border-border bg-base p-3 shadow-lg lg:hidden"
-        >
-          <nav className="flex flex-col gap-1">
-            {filteredNavItems.map((item) => {
-              const Icon = item.icon
-              const active = pathname === item.href
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors',
-                    active ? 'bg-warm-50 text-warm-700 font-medium' : 'text-stone-500 hover:bg-raised hover:text-stone-800',
-                  )}
-                >
-                  <Icon className="h-4 w-4" />
-                  {item.label}
-                </Link>
-              )
-            })}
-          </nav>
-        </motion.div>
-      )}
-
-      {(notificationsOpen || profileOpen) && <div className="fixed inset-0 z-30 bg-black/10 animate-fade-in" onClick={() => { setNotificationsOpen(false); setProfileOpen(false) }} />}
-
-      {notificationsOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -8, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.96 }}
-          transition={{ duration: 0.15 }}
-          className="fixed right-4 top-16 z-40 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-border bg-card shadow-xl"
-        >
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <div>
-              <p className="text-sm font-semibold text-stone-800">Notificaciones</p>
-              <p className="text-xs text-stone-400">Actividad reciente de tu cuenta</p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button type="button" onClick={handleMarkAllRead} className="rounded-md px-2 py-1 text-xs text-warm-700 hover:bg-warm-50">
-                <CheckCheck className="mr-1 inline h-3.5 w-3.5" /> Marcar todo
-              </button>
-              <button type="button" onClick={() => setNotificationsOpen(false)} className="rounded-md p-1 text-stone-400 hover:bg-raised hover:text-stone-700">
-                <X className="h-4 w-4" />
+                </span>
+                <span className="hidden max-w-[140px] sm:block">
+                  <span className="block truncate text-xs font-semibold leading-none text-fg">{user.name}</span>
+                  <span className="mt-1 block truncate font-mono text-[9px] uppercase tracking-[0.1em] text-fg-faint">
+                    {roleLabel(user.role)} · {formatCompactNumber(user.points)} pts
+                  </span>
+                </span>
+                <ChevronRight className={cn('hidden h-3.5 w-3.5 text-fg-faint transition-transform sm:block', profileOpen && 'rotate-90')} aria-hidden="true" />
               </button>
             </div>
           </div>
-          <div className="max-h-[70vh] overflow-y-auto p-3">
-            {notificationsLoading ? (
-              <div className="flex items-center gap-3 rounded-xl border border-border bg-raised p-4 text-sm text-stone-500">
-                <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-warm-600 border-t-transparent" />
-                Cargando notificaciones...
-              </div>
-            ) : notifications.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-border p-6 text-center text-sm text-stone-400">No tienes notificaciones.</div>
-            ) : (
-              <div className="space-y-3">
-                {notifications.map((notification) => (
-                  <div key={notification.id} className={cn('rounded-xl border p-3', notification.read ? 'border-border bg-card' : 'border-warm-200 bg-warm-50')}>
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-medium text-stone-800">{notification.title}</p>
-                        <p className="mt-1 text-sm text-stone-500">{notification.body}</p>
-                        <p className="mt-2 text-[11px] text-stone-400">{new Date(notification.createdAt).toLocaleString('es-EC')}</p>
-                      </div>
-                      <div className="flex shrink-0 gap-1">
-                        {!notification.read && (
-                          <button type="button" onClick={() => handleMarkRead(notification.id)} className="rounded-md px-2 py-1 text-xs text-emerald-700 hover:bg-white">
-                            Leer
-                          </button>
-                        )}
-                        <button type="button" onClick={() => handleDeleteNotification(notification.id)} className="rounded-md px-2 py-1 text-xs text-rose-700 hover:bg-white">
-                          Borrar
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        </motion.div>
-      )}
+        </header>
 
-      {profileOpen && (
-        <motion.div
-          initial={{ opacity: 0, y: -8, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.96 }}
-          transition={{ duration: 0.15 }}
-          className="fixed right-4 top-16 z-40 w-[min(420px,calc(100vw-2rem))] rounded-2xl border border-border bg-card shadow-xl"
-        >
-          <div className="flex items-center justify-between border-b border-border px-4 py-3">
-            <div>
-              <p className="text-sm font-semibold text-stone-800">Editar perfil</p>
-              <p className="text-xs text-stone-400">Actualiza tus datos personales</p>
-            </div>
-            <button type="button" onClick={() => setProfileOpen(false)} className="rounded-md p-1 text-stone-400 hover:bg-raised hover:text-stone-700">
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="space-y-4 p-4">
-            <div className="rounded-xl border border-border bg-raised p-3">
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-warm-100 font-bold text-warm-700">{initials(user.name)}</div>
-                <div>
-                  <p className="text-sm font-medium text-stone-800">{roleLabel(user.role)}</p>
-                  <p className="text-xs text-stone-400">Nivel {user.level} · {formatCompactNumber(user.points)} pts</p>
-                </div>
-              </div>
-            </div>
-            <label className="block space-y-1">
-              <span className="text-xs uppercase tracking-wider text-stone-400">Nombre</span>
-              <input value={profileForm.name} onChange={(e) => setProfileForm((current) => ({ ...current, name: e.target.value }))} className="h-11 w-full rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400" />
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs uppercase tracking-wider text-stone-400">Correo</span>
-              <div className="relative">
-                <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-                <input value={profileForm.email} onChange={(e) => setProfileForm((current) => ({ ...current, email: e.target.value }))} className="h-11 w-full rounded-xl border border-border bg-raised pl-10 pr-3 text-sm text-stone-800 outline-none focus:border-warm-400" />
-              </div>
-            </label>
-            <label className="block space-y-1">
-              <span className="text-xs uppercase tracking-wider text-stone-400">Nueva contraseña</span>
-              <div className="relative">
-                <Pencil className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-stone-400" />
-                <input type="password" value={profileForm.password} onChange={(e) => setProfileForm((current) => ({ ...current, password: e.target.value }))} placeholder="Opcional" className="h-11 w-full rounded-xl border border-border bg-raised pl-10 pr-3 text-sm text-stone-800 outline-none focus:border-warm-400" />
-              </div>
-            </label>
-            {profileFeedback && <p className="text-sm text-stone-600">{profileFeedback}</p>}
-            <button type="button" onClick={handleProfileSave} disabled={profileSaving || !profileForm.name.trim() || !profileForm.email.trim()} className="flex h-11 w-full items-center justify-center rounded-xl bg-warm-600 text-sm font-medium text-white hover:bg-warm-500 disabled:opacity-60 transition-colors">
-              {profileSaving ? (
-                <span className="h-4 w-4 mr-2 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-              ) : (
-                <Save className="mr-2 h-4 w-4" />
-              )}
-              {profileSaving ? 'Guardando...' : 'Guardar perfil'}
-            </button>
-          </div>
-        </motion.div>
-      )}
+        {(notificationsOpen || profileOpen) && (
+          <div
+            className="fixed inset-0 z-30 animate-fade-in"
+            onClick={() => { setNotificationsOpen(false); setProfileOpen(false) }}
+            aria-hidden="true"
+          />
+        )}
 
-      <div className="mx-auto max-w-[1760px] px-4 py-6 lg:px-6">
-        <div className="flex gap-5 xl:gap-4">
-          <aside className="hidden xl:block w-56 shrink-0 space-y-3 2xl:w-52">
-            <SidebarCard label="Alertas" value={unreadCount} hint="Sin leer en tu bandeja" icon={Bell} color="bg-rose-500/90" />
-            <SidebarCard label="Rol" value={roleLabel(user.role)} hint="Perfil activo" icon={Wrench} color="bg-warm-600" />
-            <SidebarCard label="Nivel" value={user.level} hint={`${formatCompactNumber(user.points)} puntos`} icon={Trophy} color="bg-amber-500/80" />
-
-            <div className="rounded-xl border border-border bg-card p-4">
-              <p className="text-[10px] uppercase tracking-widest text-warm-600 font-medium mb-3">Atajos</p>
-              <div className="space-y-1">
-                <Link href="/tickets" className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-raised hover:text-stone-900 transition-colors">
-                  Incidentes <span className="text-stone-400 text-xs">&rarr;</span>
-                </Link>
-                <Link href="/classrooms" className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-raised hover:text-stone-900 transition-colors">
-                  Espacios <span className="text-stone-400 text-xs">&rarr;</span>
-                </Link>
-                {canViewAnalytics(user.role) && (
-                  <Link href="/analytics" className="flex items-center justify-between rounded-lg px-3 py-2 text-sm text-stone-600 hover:bg-raised hover:text-stone-900 transition-colors">
-                    Radar <span className="text-stone-400 text-xs">&rarr;</span>
-                  </Link>
-                )}
-              </div>
-            </div>
-          </aside>
-
-          <motion.main
-            key={pathname}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="min-w-0 flex-1"
-          >
-            {children}
-          </motion.main>
+        <div className="flex w-full min-w-0 flex-1 flex-col">
+          <main id="contenido" className="min-w-0 flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+            <motion.div
+              key={pathname}
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: easeOut }}
+              className="mx-auto w-full max-w-[1280px]"
+            >
+              {children}
+            </motion.div>
+          </main>
         </div>
       </div>
+
+      {/* Drawer móvil */}
+      <AnimatePresence>
+        {mobileMenu && (
+          <div className="fixed inset-0 z-[60] lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="absolute inset-0 bg-black/65 backdrop-blur-[2px]"
+              onClick={() => setMobileMenu(false)}
+            />
+            <motion.aside
+              role="dialog"
+              aria-modal="true"
+              aria-label="Menú de navegación"
+              initial={reduceMotion ? { opacity: 0 } : { x: '-100%' }}
+              animate={reduceMotion ? { opacity: 1 } : { x: 0 }}
+              exit={reduceMotion ? { opacity: 0 } : { x: '-100%' }}
+              transition={reduceMotion ? { duration: 0.15 } : { duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+              className="absolute inset-y-0 left-0 flex w-[280px] flex-col border-r border-white/10 bg-ink-900 p-4 shadow-popover"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-signal/30 bg-signal/10 text-signal-300">
+                    <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <p className="font-display text-sm font-semibold text-fg">UniFix TI</p>
+                    <p className="font-mono text-[9px] uppercase tracking-[0.12em] text-fg-faint">FIC · UTMACH</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileMenu(false)}
+                  className="focus-ring flex h-10 w-10 items-center justify-center rounded-xl text-fg-muted hover:bg-white/5 hover:text-fg"
+                  aria-label="Cerrar menú"
+                >
+                  <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+              </div>
+
+              <Link
+                href="/classrooms"
+                className="btn-press mt-5 flex h-11 items-center justify-center gap-2 rounded-xl bg-signal text-sm font-semibold text-ink-950 hover:bg-signal-400"
+              >
+                <Plus className="h-4 w-4" aria-hidden="true" /> Reportar incidencia
+              </Link>
+
+              <nav className="mt-5 flex flex-1 flex-col gap-1" aria-label="Navegación móvil">
+                {filteredNavItems.map((item) => {
+                  const Icon = item.icon
+                  const active = pathname === item.href
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'flex items-center gap-3 rounded-xl px-3 py-3 text-sm transition-colors',
+                        active ? 'bg-white/[0.07] font-semibold text-fg' : 'text-fg-muted hover:bg-white/[0.04] hover:text-fg',
+                      )}
+                    >
+                      <Icon className={cn('h-[18px] w-[18px]', active ? 'text-signal-300' : 'text-fg-faint')} aria-hidden="true" />
+                      {item.label}
+                    </Link>
+                  )
+                })}
+              </nav>
+
+              <div className="rounded-2xl border border-white/[0.07] bg-card p-3.5">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-signal/25 bg-signal/10 font-mono text-[11px] font-semibold text-signal-300">
+                    {initials(user.name)}
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-fg">{user.name}</p>
+                    <p className="text-[11px] text-fg-faint">{roleLabel(user.role)} · Nivel {user.level}</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => { setMobileMenu(false); setLogoutDialogOpen(true) }}
+                  className="focus-ring btn-press mt-3 flex h-9 w-full items-center justify-center gap-2 rounded-lg border border-border text-xs font-medium text-fg-soft hover:bg-white/[0.04]"
+                >
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" /> Cerrar sesión
+                </button>
+              </div>
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Popover notificaciones */}
+      <AnimatePresence>
+        {notificationsOpen && (
+          <motion.div
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.16, ease: easeOut }}
+            style={{ transformOrigin: 'top right' }}
+            role="dialog"
+            aria-label="Notificaciones"
+            className="fixed right-3 top-[68px] z-50 w-[min(400px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-white/10 bg-ink-850 shadow-popover sm:right-5"
+          >
+            <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3.5">
+              <div>
+                <p className="font-display text-sm font-semibold text-fg">Notificaciones</p>
+                <p className="text-[11px] text-fg-faint">{unreadCount > 0 ? `${unreadCount} sin leer` : 'Todo al día'}</p>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  disabled={unreadCount === 0}
+                  className="focus-ring flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium text-signal-300 transition-colors hover:bg-signal/10 disabled:opacity-40"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" aria-hidden="true" /> Marcar todo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setNotificationsOpen(false)}
+                  className="focus-ring flex h-8 w-8 items-center justify-center rounded-lg text-fg-faint hover:bg-white/5 hover:text-fg"
+                  aria-label="Cerrar notificaciones"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+            <div className="max-h-[min(420px,70dvh)] overflow-y-auto p-2.5 scroll-thin">
+              {notificationsLoading ? (
+                <div className="space-y-2">
+                  {[0, 1, 2].map((item) => (
+                    <div key={item} className="animate-pulse rounded-xl border border-white/[0.05] bg-white/[0.03] p-3.5">
+                      <div className="h-3 w-2/3 rounded bg-white/[0.08]" />
+                      <div className="mt-2 h-3 w-full rounded bg-white/[0.06]" />
+                      <div className="mt-2 h-2.5 w-1/4 rounded bg-white/[0.05]" />
+                    </div>
+                  ))}
+                </div>
+              ) : notificationsError ? (
+                <div className="rounded-xl border border-danger/20 bg-danger/[0.06] p-4 text-center">
+                  <p className="text-sm font-medium text-fg">No se pudieron cargar las notificaciones</p>
+                  <button
+                    type="button"
+                    onClick={() => { setNotificationsOpen(false); setNotificationsOpen(true) }}
+                    className="focus-ring mt-2 text-xs font-semibold text-signal-300 hover:underline"
+                  >
+                    Reintentar
+                  </button>
+                </div>
+              ) : notifications.length === 0 ? (
+                <div className="rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
+                  <Bell className="mx-auto h-5 w-5 text-fg-faint" aria-hidden="true" />
+                  <p className="mt-2 text-sm font-medium text-fg-soft">Sin notificaciones</p>
+                  <p className="mt-1 text-xs text-fg-muted">Aquí verás la actividad de tus incidentes.</p>
+                </div>
+              ) : (
+                <div className="space-y-1.5">
+                  {notifications.map((notification) => (
+                    <div
+                      key={notification.id}
+                      className={cn(
+                        'rounded-xl border p-3.5 transition-colors',
+                        notification.read ? 'border-transparent bg-transparent' : 'border-signal/20 bg-signal/[0.06]',
+                      )}
+                    >
+                      <div className="flex items-start gap-2.5">
+                        {!notification.read && <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-signal" aria-hidden="true" />}
+                        <div className="min-w-0 flex-1">
+                          <p className={cn('text-[13px] leading-snug', notification.read ? 'text-fg-soft' : 'font-semibold text-fg')}>
+                            {notification.title}
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-fg-muted">{notification.body}</p>
+                          <div className="mt-2 flex items-center justify-between gap-2">
+                            <p className="font-mono text-[10px] text-fg-faint">{formatTimeAgo(notification.createdAt)}</p>
+                            <div className="flex items-center gap-1">
+                              {!notification.read && (
+                                <button
+                                  type="button"
+                                  onClick={() => handleMarkRead(notification.id)}
+                                  className="focus-ring rounded-md px-2 py-1 text-[11px] font-medium text-ok hover:bg-ok/10"
+                                >
+                                  Marcar leída
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteNotification(notification.id)}
+                                className="focus-ring flex h-7 w-7 items-center justify-center rounded-md text-fg-faint hover:bg-danger/10 hover:text-danger"
+                                aria-label={`Eliminar notificación: ${notification.title}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Popover perfil */}
+      <AnimatePresence>
+        {profileOpen && (
+          <motion.div
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -6, scale: 0.97 }}
+            transition={{ duration: 0.16, ease: easeOut }}
+            style={{ transformOrigin: 'top right' }}
+            role="dialog"
+            aria-label="Editar perfil"
+            className="fixed right-3 top-[68px] z-50 w-[min(400px,calc(100vw-1.5rem))] overflow-hidden rounded-2xl border border-white/10 bg-ink-850 shadow-popover sm:right-5"
+          >
+            <div className="flex items-center justify-between border-b border-white/[0.07] px-4 py-3.5">
+              <div>
+                <p className="font-display text-sm font-semibold text-fg">Mi perfil</p>
+                <p className="text-[11px] text-fg-faint">{roleLabel(user.role)} · Nivel {user.level} · {formatCompactNumber(user.points)} pts</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setProfileOpen(false)}
+                className="focus-ring flex h-8 w-8 items-center justify-center rounded-lg text-fg-faint hover:bg-white/5 hover:text-fg"
+                aria-label="Cerrar perfil"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+            <div className="max-h-[min(520px,75dvh)] space-y-4 overflow-y-auto p-4 scroll-thin">
+              <div className="flex items-center gap-3 rounded-xl border border-white/[0.06] bg-ink-900 p-3.5">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-signal/25 bg-signal/10 font-mono text-xs font-bold text-signal-300">
+                  {initials(user.name)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-semibold text-fg">{user.name}</p>
+                  <p className="truncate text-xs text-fg-muted">{user.email}</p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-medium text-fg-soft">Nombre</span>
+                  <input
+                    value={profileForm.name}
+                    onChange={(e) => setProfileForm((current) => ({ ...current, name: e.target.value }))}
+                    className="field"
+                    autoComplete="name"
+                  />
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-medium text-fg-soft">Correo</span>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint" aria-hidden="true" />
+                    <input
+                      type="email"
+                      value={profileForm.email}
+                      onChange={(e) => setProfileForm((current) => ({ ...current, email: e.target.value }))}
+                      className="field pl-10"
+                      autoComplete="email"
+                    />
+                  </div>
+                </label>
+                <label className="block">
+                  <span className="mb-1.5 block text-xs font-medium text-fg-soft">Nueva contraseña</span>
+                  <input
+                    type="password"
+                    value={profileForm.password}
+                    onChange={(e) => setProfileForm((current) => ({ ...current, password: e.target.value }))}
+                    placeholder="Opcional"
+                    className="field"
+                    autoComplete="new-password"
+                  />
+                </label>
+              </div>
+
+              {profileFeedback && (
+                <p
+                  role="status"
+                  className={cn(
+                    'rounded-lg border px-3 py-2 text-xs',
+                    profileFeedback.type === 'success'
+                      ? 'border-ok/25 bg-ok/10 text-ok'
+                      : 'border-danger/25 bg-danger/10 text-danger',
+                  )}
+                >
+                  {profileFeedback.text}
+                </p>
+              )}
+
+              <Button
+                className="w-full"
+                onClick={handleProfileSave}
+                disabled={profileSaving || !profileForm.name.trim() || !profileForm.email.trim()}
+              >
+                {profileSaving ? (
+                  <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-ink-950/25 border-t-ink-950" aria-hidden="true" />
+                ) : (
+                  <Save className="h-4 w-4" aria-hidden="true" />
+                )}
+                {profileSaving ? 'Guardando…' : 'Guardar perfil'}
+              </Button>
+
+              <button
+                type="button"
+                onClick={() => { setProfileOpen(false); setLogoutDialogOpen(true) }}
+                className="focus-ring btn-press flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-border text-sm font-medium text-fg-soft hover:border-danger/30 hover:bg-danger/[0.06] hover:text-danger"
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" /> Cerrar sesión
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

@@ -62,12 +62,16 @@ export class TicketsController {
     const fullTicket = await this.ticketsService.findOne(ticket.id);
     this.ticketsGateway.emitTicketCreated(fullTicket);
 
-    const managerIds = await this.notificationsService.getActiveUserIdsByRoles([Role.ADMIN, Role.TECHNICIAN]);
-    await this.notificationsService.notifyUsers(managerIds.filter((id) => id !== userId), {
-      title: 'Nuevo ticket registrado',
-      body: `${userName} reportó "${fullTicket.title}" en ${fullTicket.classroom?.name || 'un espacio'}.`,
-      type: 'TICKET_CREATED',
-    });
+    try {
+      const managerIds = await this.notificationsService.getActiveUserIdsByRoles([Role.ADMIN, Role.TECHNICIAN]);
+      await this.notificationsService.notifyUsers(managerIds.filter((id) => id !== userId), {
+        title: 'Nuevo ticket registrado',
+        body: `${userName} reportó "${fullTicket.title}" en ${fullTicket.classroom?.name || 'un espacio'}.`,
+        type: 'TICKET_CREATED',
+      });
+    } catch {
+      // Una falla al notificar no debe impedir que el ticket se cree correctamente.
+    }
 
     return fullTicket;
   }
@@ -130,7 +134,11 @@ export class TicketsController {
       }));
     }
 
-    await Promise.all(notifications);
+    try {
+      await Promise.all(notifications);
+    } catch {
+      // La actualización del ticket ya quedó aplicada; no fallar la respuesta por una notificación.
+    }
     return fullTicket;
   }
 

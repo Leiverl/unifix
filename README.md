@@ -137,14 +137,16 @@ npm run lint       # ESLint
 
 ### Design System
 
-- **Base:** `#f7f4f0` (crema cálido)
-- **Cards:** `#ffffff`
-- **Raised:** `#f0ece7`
-- **Border:** `#e5e0da`
-- **Accents:** Escala warm (amber/orange) 50-900
-- **Text:** stone-800 / stone-500 / stone-400
-- **Componentes:** Card, Badge, Button, Table, PageIntro, Input
-- **Charts:** Recharts (amber/emerald)
+Tema oscuro "consola técnica": grafito profundo + acento naranja señal, datos en monoespaciada.
+
+- **Base:** `#080B10` · **Card:** `#10151E` · **Raised:** `#151C27` · **Border:** `#1C2533`
+- **Acento único:** `signal` (`#FF6B2C`) · estados funcionales: `ok`, `warn`, `danger`, `info`
+- **Texto:** `fg` / `fg-soft` / `fg-muted` / `fg-faint`
+- **Tipografías (next/font):** Space Grotesk (display), Manrope (cuerpo), JetBrains Mono (datos)
+- **Radios:** cards `rounded-2xl`, controles `rounded-xl`, badges `rounded-full`
+- **Componentes:** Card, Badge, Button, Table, PageIntro, Input/Select/Textarea, Toaster, ConfirmDialog
+- **Charts:** Recharts dark con tooltip propio y leyenda
+- **Detalle completo:** [`DESIGN.md`](DESIGN.md) · contexto de producto en [`PRODUCT.md`](PRODUCT.md)
 
 ### Rutas y Acceso por Rol
 
@@ -153,7 +155,7 @@ npm run lint       # ESLint
 | `/login` | Login público | Todos |
 | `/` | Dashboard métricas + charts | Todos |
 | `/tickets` | Kanban incidentes | Todos (vista adaptada) |
-| `/analytics` | Charts, predicciones, pitch | ADMIN, TECHNICIAN |
+| `/analytics` | KPIs, tendencias y predicción | ADMIN, TECHNICIAN |
 | `/classrooms` | Mapa interactivo aulas | Todos |
 | `/qrcodes` | Generación QR | ADMIN, TECHNICIAN |
 | `/gamification` | Leaderboard ranking | Todos |

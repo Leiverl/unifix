@@ -13,8 +13,12 @@ export function useSocketNotifications(onNotification?: (notification: ApiNotifi
     let stopped = false
     let seen: Set<string> | null = null
 
+    let inFlight = false
+
     async function poll() {
       if (typeof window === 'undefined' || !localStorage.getItem('token')) return
+      if (document.visibilityState === 'hidden' || inFlight) return
+      inFlight = true
       try {
         const items = await api.getNotifications()
         if (stopped) return
@@ -30,6 +34,8 @@ export function useSocketNotifications(onNotification?: (notification: ApiNotifi
         }
       } catch {
         // Ignorar errores transitorios del polling
+      } finally {
+        inFlight = false
       }
     }
 

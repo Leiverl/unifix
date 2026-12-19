@@ -10,27 +10,55 @@ export function formatDate(date: string | Date) {
 }
 
 export function formatDateTime(date: string | Date) {
-  return new Date(date).toLocaleString('es-EC')
+  return new Date(date).toLocaleString('es-EC', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+export function formatTimeAgo(date: string | Date) {
+  const diffMs = Date.now() - new Date(date).getTime()
+  const mins = Math.max(0, Math.floor(diffMs / 60000))
+  if (mins < 1) return 'hace un momento'
+  if (mins < 60) return `hace ${mins} min`
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `hace ${hours} h`
+  const days = Math.floor(hours / 24)
+  return `hace ${days} d`
 }
 
 export function statusColor(status: string) {
   const colors: Record<string, string> = {
-    OPEN: 'bg-amber-50 text-amber-700 border-amber-200',
-    IN_PROGRESS: 'bg-warm-50 text-warm-700 border-warm-200',
-    RESOLVED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    CLOSED: 'bg-stone-100 text-stone-600 border-stone-200',
+    OPEN: 'border-signal/30 bg-signal/10 text-signal-300',
+    IN_PROGRESS: 'border-info/30 bg-info/10 text-info',
+    RESOLVED: 'border-ok/30 bg-ok/10 text-ok',
+    CLOSED: 'border-white/10 bg-white/5 text-fg-muted',
+    OK: 'border-ok/30 bg-ok/10 text-ok',
+    DAMAGED: 'border-danger/30 bg-danger/10 text-danger',
+    MAINTENANCE: 'border-warn/30 bg-warn/10 text-warn',
   }
-  return colors[status] || 'bg-stone-100 text-stone-600'
+  return colors[status] || 'border-white/10 bg-white/5 text-fg-muted'
 }
 
 export function priorityColor(priority: string) {
   const colors: Record<string, string> = {
-    LOW: 'bg-stone-100 text-stone-600 border-stone-200',
-    MEDIUM: 'bg-amber-50 text-amber-700 border-amber-200',
-    HIGH: 'bg-orange-50 text-orange-700 border-orange-200',
-    CRITICAL: 'bg-rose-50 text-rose-700 border-rose-200',
+    LOW: 'border-white/10 bg-white/5 text-fg-muted',
+    MEDIUM: 'border-warn/30 bg-warn/10 text-warn',
+    HIGH: 'border-signal/35 bg-signal/10 text-signal-300',
+    CRITICAL: 'border-danger/35 bg-danger/10 text-danger',
   }
-  return colors[priority] || 'bg-stone-100 text-stone-600'
+  return colors[priority] || 'border-white/10 bg-white/5 text-fg-muted'
+}
+
+export function roleColor(role: string) {
+  const colors: Record<string, string> = {
+    ADMIN: 'border-signal/30 bg-signal/10 text-signal-300',
+    TECHNICIAN: 'border-info/30 bg-info/10 text-info',
+    STUDENT: 'border-ok/30 bg-ok/10 text-ok',
+  }
+  return colors[role] || 'border-white/10 bg-white/5 text-fg-muted'
 }
 
 export function statusLabel(status: string) {
@@ -39,6 +67,9 @@ export function statusLabel(status: string) {
     IN_PROGRESS: 'En progreso',
     RESOLVED: 'Resuelto',
     CLOSED: 'Cerrado',
+    OK: 'Operativo',
+    DAMAGED: 'Dañado',
+    MAINTENANCE: 'Mantenimiento',
   }[status] || status
 }
 

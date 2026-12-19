@@ -1,17 +1,33 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, Minus, Plus, Sparkles, Ticket, Trash2 } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  Download,
+  Lock,
+  Minus,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Ticket,
+  Trash2,
+} from 'lucide-react'
 import { ClassroomMap } from '@/components/classroom-map/classroom-map'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
+import { Input, Select, Textarea } from '@/components/ui/input'
 import { IntroMetric, PageIntro } from '@/components/ui/page-intro'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useToast } from '@/components/ui/toaster'
 import { api, ApiAsset, ApiBuilding, ApiClassroom, getSessionUser } from '@/lib/api'
-import { assetTypeLabel, priorityColor, priorityLabel, roomTypeLabel, statusColor, statusLabel } from '@/lib/utils'
+import { assetTypeLabel, priorityLabel, roomTypeLabel, statusColor, statusLabel, cn } from '@/lib/utils'
 
 interface ClassroomMapData {
   classroom: { id: string; name: string; floor: number; type: string; gridWidth: number; gridHeight: number }
@@ -22,6 +38,7 @@ interface ClassroomMapData {
 
 const priorityOptions = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const
 const classroomTypeOptions = ['CLASSROOM', 'LABORATORY', 'WORKSHOP', 'OFFICE'] as const
+const quickSymptoms = ['No enciende', 'Pantalla dañada', 'Sin conexión a internet', 'Proyector borroso', 'Silla rota', 'No da señal']
 
 const teacherKeywords = ['docente', 'proyector', 'pizarra', 'profesor']
 
@@ -43,14 +60,21 @@ export default function ClassroomsPage() {
 
   const [buildings, setBuildings] = useState<ApiBuilding[]>([])
   const [classrooms, setClassrooms] = useState<ApiClassroom[]>([])
+  const [loadingClassrooms, setLoadingClassrooms] = useState(true)
+  const [classroomsError, setClassroomsError] = useState(false)
+  const [search, setSearch] = useState('')
+  const [showCreate, setShowCreate] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [mapData, setMapData] = useState<ClassroomMapData | null>(null)
+  const [mapLoading, setMapLoading] = useState(false)
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null)
   const [layoutMode, setLayoutMode] = useState(false)
   const [ticketForm, setTicketForm] = useState({ title: '', description: '', priority: 'MEDIUM' as typeof priorityOptions[number] })
-  const [ticketFeedback, setTicketFeedback] = useState<string | null>(null)
-  const [layoutFeedback, setLayoutFeedback] = useState<string | null>(null)
-  const [classroomFeedback, setClassroomFeedback] = useState<string | null>(null)
+  const [aiSuggestion, setAiSuggestion] = useState<{ priority: string; confidence: number } | null>(null)
+  const [classifying, setClassifying] = useState(false)
+  const [ticketFeedback, setTicketFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [layoutFeedback, setLayoutFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  const [classroomFeedback, setClassroomFeedback] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [submittingTicket, setSubmittingTicket] = useState(false)
   const [savingLayout, setSavingLayout] = useState(false)
   const [savingClassroom, setSavingClassroom] = useState(false)
@@ -73,26 +97,44 @@ export default function ClassroomsPage() {
     })
   }, [])
 
-  const loadClassrooms = useCallback(async () => {
-    const data = await api.getClassrooms()
-    const nextSelectedId = data.some((item) => item.id === selectedId) ? selectedId : data[0]?.id || null
-    setClassrooms(data)
-    setSelectedId(nextSelectedId)
-
-    if (nextSelectedId && mapData?.classroom.id !== nextSelectedId) {
-      const firstMap = await api.getClassroomMap(nextSelectedId)
-      syncMapData(firstMap)
+  const refreshClassrooms = useCallback(async (preferId?: string | null, clearMap = false) => {
+    setClassroomsError(false)
+    try {
+      const data = await api.getClassrooms()
+      setClassrooms(data)
+      setSelectedId((current) => {
+        const candidate = preferId ?? current
+        if (candidate && data.some((item: ApiClassroom) => item.id === candidate)) return candidate
+        return data[0]?.id || null
+      })
+      if (clearMap) {
+        setMapData(null)
+        setSelectedAssetId(null)
+      }
+    } catch (error) {
+      console.error(error)
+      setClassroomsError(true)
+    } finally {
+      setLoadingClassrooms(false)
     }
-  }, [mapData?.classroom.id, selectedId, syncMapData])
+  }, [])
 
   const loadMap = useCallback(async (classroomId: string) => {
-    const data = await api.getClassroomMap(classroomId)
-    syncMapData(data)
-  }, [syncMapData])
+    setMapLoading(true)
+    try {
+      const data = await api.getClassroomMap(classroomId)
+      syncMapData(data)
+    } catch (error) {
+      console.error(error)
+      toast({ title: 'No se pudo cargar el aula', description: 'Revisa tu conexión e intenta de nuevo.', variant: 'error' })
+    } finally {
+      setMapLoading(false)
+    }
+  }, [syncMapData, toast])
 
   useEffect(() => {
-    loadClassrooms().catch(console.error)
-  }, [loadClassrooms])
+    refreshClassrooms()
+  }, [refreshClassrooms])
 
   useEffect(() => {
     if (!canManageSpaces) return
@@ -107,10 +149,23 @@ export default function ClassroomsPage() {
   useEffect(() => {
     if (!selectedId) return
     if (mapData?.classroom.id === selectedId) return
-    loadMap(selectedId).catch(console.error)
+    loadMap(selectedId)
   }, [loadMap, mapData?.classroom.id, selectedId])
 
-  const selectedAsset = useMemo(() => mapData?.assets.find((asset) => asset.id === selectedAssetId) || null, [mapData, selectedAssetId])
+  const mapReady = Boolean(mapData && mapData.classroom.id === selectedId)
+  const selectedAsset = useMemo(
+    () => (mapReady && mapData ? mapData.assets.find((asset) => asset.id === selectedAssetId) || null : null),
+    [mapData, mapReady, selectedAssetId],
+  )
+  const selectedClassroom = useMemo(() => classrooms.find((item) => item.id === selectedId) || null, [classrooms, selectedId])
+
+  const filteredClassrooms = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    if (!q) return classrooms
+    return classrooms.filter((item) =>
+      [item.name, item.building?.name].filter(Boolean).some((value) => value!.toLowerCase().includes(q)),
+    )
+  }, [classrooms, search])
 
   useEffect(() => {
     if (!selectedAsset) return
@@ -121,12 +176,17 @@ export default function ClassroomsPage() {
   }, [selectedAsset])
 
   async function downloadQr(classroomId: string, classroomName: string) {
-    const qrUrl = await api.getQrCodeObjectUrl(classroomId)
-    const link = document.createElement('a')
-    link.href = qrUrl
-    link.download = `qr-${classroomName}.png`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(qrUrl), 1000)
+    try {
+      const qrUrl = await api.getQrCodeObjectUrl(classroomId)
+      const link = document.createElement('a')
+      link.href = qrUrl
+      link.download = `qr-${classroomName}.png`
+      link.click()
+      setTimeout(() => URL.revokeObjectURL(qrUrl), 1500)
+      toast({ title: 'QR descargado', description: classroomName, variant: 'success' })
+    } catch (error) {
+      toast({ title: 'No se pudo descargar el QR', description: error instanceof Error ? error.message : undefined, variant: 'error' })
+    }
   }
 
   function appendMapAsset(asset: ApiAsset) {
@@ -150,15 +210,40 @@ export default function ClassroomsPage() {
     try {
       const updated = await api.updateClassroomLayout(selectedId, payload)
       syncMapData(updated)
-      setLayoutFeedback(successMessage)
+      setLayoutFeedback({ type: 'success', text: successMessage })
       toast({ title: 'Layout actualizado', variant: 'success' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo actualizar el layout del aula.'
-      setLayoutFeedback(msg)
+      setLayoutFeedback({ type: 'error', text: msg })
       toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingLayout(false)
     }
+  }
+
+  async function suggestPriority(text: string) {
+    const cleaned = text.trim()
+    if (cleaned.length < 5) return
+    setClassifying(true)
+    try {
+      const result = await api.classifyTicket(cleaned) as { detectedPriority?: string; priorityConfidence?: number }
+      if (result?.detectedPriority && (priorityOptions as readonly string[]).includes(result.detectedPriority)) {
+        setTicketForm((current) => ({ ...current, priority: result.detectedPriority as typeof priorityOptions[number] }))
+        setAiSuggestion({ priority: result.detectedPriority, confidence: result.priorityConfidence ?? 0 })
+      }
+    } catch {
+      // El clasificador es una ayuda opcional; si falla, el usuario elige la prioridad manualmente.
+    } finally {
+      setClassifying(false)
+    }
+  }
+
+  function applySymptom(symptom: string) {
+    const currentDesc = ticketForm.description.trim().replace(/\.$/, '')
+    const nextDesc = currentDesc ? `${currentDesc}. ${symptom}.` : `${symptom}.`
+    setTicketForm((current) => ({ ...current, description: nextDesc }))
+    setTicketFeedback(null)
+    suggestPriority(nextDesc)
   }
 
   async function createTicket() {
@@ -176,13 +261,14 @@ export default function ClassroomsPage() {
         classroomId: selectedId,
       })
 
-      setTicketFeedback('Incidencia registrada correctamente en este activo.')
+      setTicketFeedback({ type: 'success', text: `Incidencia registrada sobre ${selectedAsset.label}.` })
       setTicketForm({ title: `Incidencia en ${selectedAsset.label}`, description: '', priority: 'MEDIUM' })
+      setAiSuggestion(null)
       updateClassroomCounters(selectedId, (counts) => ({ ...counts, tickets: counts.tickets + 1 }))
       toast({ title: 'Incidencia registrada', description: `Ticket abierto en ${selectedAsset.label}.`, variant: 'success' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo registrar la incidencia.'
-      setTicketFeedback(msg)
+      setTicketFeedback({ type: 'error', text: msg })
       toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSubmittingTicket(false)
@@ -191,7 +277,7 @@ export default function ClassroomsPage() {
 
   async function moveSelectedAsset(posX: number, posY: number) {
     if (!canManageSpaces || !selectedAsset) return
-    await persistLayout({ assets: [{ id: selectedAsset.id, posX, posY }] }, `Activo movido a columna ${posX}${posY === 0 ? ' en frente docente' : `, fila ${posY}`}.`)
+    await persistLayout({ assets: [{ id: selectedAsset.id, posX, posY }] }, `Activo movido a columna ${posX}${posY === 0 ? ', frente docente' : `, fila ${posY}`}.`)
   }
 
   async function nudgeSelectedAsset(deltaX: number, deltaY: number) {
@@ -200,7 +286,7 @@ export default function ClassroomsPage() {
     const nextY = selectedAsset.posY + deltaY
 
     if (nextX < 1 || nextX > mapData.gridWidth || nextY < 0 || nextY > mapData.gridHeight) {
-      setLayoutFeedback('Ese movimiento sale del mapa del aula.')
+      setLayoutFeedback({ type: 'error', text: 'Ese movimiento sale del mapa del aula.' })
       return
     }
 
@@ -216,7 +302,7 @@ export default function ClassroomsPage() {
     const posX = preferred.find((x) => !mapData.assets.some((asset) => asset.posX === x && asset.posY === 0))
 
     if (!posX) {
-      setLayoutFeedback('La franja docente ya esta ocupada. Mueve un activo o libera espacio primero.')
+      setLayoutFeedback({ type: 'error', text: 'La franja docente está ocupada. Mueve un activo o libera espacio primero.' })
       return
     }
 
@@ -235,12 +321,12 @@ export default function ClassroomsPage() {
 
       appendMapAsset(created)
       setSelectedAssetId(created.id)
-      setLayoutFeedback(`${label} agregado en la franja docente.`)
+      setLayoutFeedback({ type: 'success', text: `${label} agregado en la franja docente.` })
       updateClassroomCounters(selectedId, (counts) => ({ ...counts, assets: counts.assets + 1, tickets: counts.tickets }))
       toast({ title: label, description: 'Agregado en la franja docente.', variant: 'success' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo crear el activo docente.'
-      setLayoutFeedback(msg)
+      setLayoutFeedback({ type: 'error', text: msg })
       toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingLayout(false)
@@ -257,12 +343,12 @@ export default function ClassroomsPage() {
       await api.deleteAsset(selectedAsset.id)
       setMapData((current) => current ? { ...current, assets: current.assets.filter((asset) => asset.id !== selectedAsset.id) } : current)
       setSelectedAssetId(null)
-      setLayoutFeedback('Activo eliminado del layout correctamente.')
+      setLayoutFeedback({ type: 'success', text: 'Activo eliminado del layout.' })
       updateClassroomCounters(selectedId, (counts) => ({ ...counts, assets: Math.max(0, counts.assets - 1), tickets: counts.tickets }))
       toast({ title: 'Activo eliminado', variant: 'info' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo eliminar el activo.'
-      setLayoutFeedback(msg)
+      setLayoutFeedback({ type: 'error', text: msg })
       toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingLayout(false)
@@ -318,7 +404,7 @@ export default function ClassroomsPage() {
       })),
     ]
 
-    await persistLayout({ assets }, 'Layout autoordenado con frente docente y distribucion regular del inventario.')
+    await persistLayout({ assets }, 'Layout autoordenado con frente docente y distribución regular del inventario.')
   }
 
   async function createClassroom() {
@@ -328,16 +414,17 @@ export default function ClassroomsPage() {
     setClassroomFeedback(null)
 
     try {
-      await api.createClassroom({
+      const created = await api.createClassroom({
         name: classroomForm.name.trim(),
         buildingId: classroomForm.buildingId,
         floor: Number(classroomForm.floor),
         type: classroomForm.type,
         gridWidth: Number(classroomForm.gridWidth),
         gridHeight: Number(classroomForm.gridHeight),
-      })
+      }) as { id?: string } | undefined
 
-      setClassroomFeedback('Aula creada correctamente.')
+      setClassroomFeedback({ type: 'success', text: 'Aula creada correctamente.' })
+      const createdName = classroomForm.name.trim()
       setClassroomForm((current) => ({
         ...current,
         name: '',
@@ -346,11 +433,12 @@ export default function ClassroomsPage() {
         gridWidth: '8',
         gridHeight: '6',
       }))
-      await loadClassrooms()
-      toast({ title: 'Aula creada', description: `${classroomForm.name.trim()} agregada correctamente.`, variant: 'success' })
+      await refreshClassrooms(created?.id)
+      setShowCreate(false)
+      toast({ title: 'Aula creada', description: `${createdName} agregada correctamente.`, variant: 'success' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo crear el aula.'
-      setClassroomFeedback(msg)
+      setClassroomFeedback({ type: 'error', text: msg })
       toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingClassroom(false)
@@ -365,14 +453,12 @@ export default function ClassroomsPage() {
 
     try {
       await api.deleteClassroom(selectedId)
-      setClassroomFeedback('Aula eliminada correctamente.')
-      setMapData(null)
-      setSelectedAssetId(null)
-      await loadClassrooms()
+      setClassroomFeedback({ type: 'success', text: 'Aula eliminada correctamente.' })
+      await refreshClassrooms(null, true)
       toast({ title: 'Aula eliminada', variant: 'info' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo eliminar el aula.'
-      setClassroomFeedback(msg)
+      setClassroomFeedback({ type: 'error', text: msg })
       toast({ title: 'Error', description: msg, variant: 'error' })
     } finally {
       setSavingClassroom(false)
@@ -380,13 +466,16 @@ export default function ClassroomsPage() {
     }
   }
 
+  const totalAssets = useMemo(() => classrooms.reduce((sum, item) => sum + (item._count?.assets ?? 0), 0), [classrooms])
+  const totalTickets = useMemo(() => classrooms.reduce((sum, item) => sum + (item._count?.tickets ?? 0), 0), [classrooms])
+
   return (
     <div className="space-y-6">
       <ConfirmDialog
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
         title="Eliminar aula"
-        description="¿Estás seguro? Se eliminarán todos los activos asociados. Esta acción no se puede deshacer."
+        description="Se eliminará el aula y sus activos asociados. Las aulas con tickets históricos no se pueden eliminar. Esta acción no se puede deshacer."
         confirmLabel="Eliminar aula"
         cancelLabel="Cancelar"
         variant="danger"
@@ -397,7 +486,7 @@ export default function ClassroomsPage() {
         open={deleteAssetDialogOpen}
         onOpenChange={setDeleteAssetDialogOpen}
         title="Quitar activo"
-        description={`¿Eliminar "${selectedAsset?.label}" del mapa? Esta acción no se puede deshacer.`}
+        description={`¿Eliminar "${selectedAsset?.label ?? 'este activo'}" del mapa? Esta acción no se puede deshacer.`}
         confirmLabel="Quitar activo"
         cancelLabel="Cancelar"
         variant="danger"
@@ -406,346 +495,541 @@ export default function ClassroomsPage() {
       />
 
       <PageIntro
-        eyebrow="Espacios"
-        title="Mapa operativo de aulas y laboratorios"
-        description="Gestiona aulas, inventario y layout desde una sola vista." 
+        title="Aulas y laboratorios"
+        description="Explora el mapa de cada espacio, revisa su inventario y reporta incidencias en el activo exacto."
         aside={
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <IntroMetric label="Espacios" value={classrooms.length} />
-            <IntroMetric label="Activos" value={classrooms.reduce((sum, item) => sum + item._count.assets, 0)} />
-            <IntroMetric label="Reportes" value={classrooms.reduce((sum, item) => sum + item._count.tickets, 0)} />
+            <IntroMetric label="Activos" value={totalAssets} />
+            <IntroMetric label="Reportes" value={totalTickets} />
           </div>
         }
       />
 
-      <section className="grid gap-6 grid-cols-1 lg:grid-cols-[360px_minmax(0,1fr)]">
+      <section className="grid grid-cols-1 gap-5 xl:grid-cols-[300px_minmax(0,1fr)]">
+        {/* Selector de aulas */}
         <div className="space-y-4">
-          {canManageSpaces && (
-            <Card className="rounded-xl border-border bg-card">
-              <CardHeader>
-                <CardTitle className="text-stone-800">Administrar aulas</CardTitle>
-                <CardDescription className="text-stone-500">Alta y baja manual de espacios.</CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="grid gap-3">
-                  <input
-                    value={classroomForm.name}
-                    onChange={(e) => setClassroomForm((current) => ({ ...current, name: e.target.value }))}
-                    className="h-11 rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                    placeholder="Nombre del aula o laboratorio"
-                  />
-                  <select
-                    value={classroomForm.buildingId}
-                    onChange={(e) => setClassroomForm((current) => ({ ...current, buildingId: e.target.value }))}
-                    className="h-11 rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                  >
-                    {buildings.map((building) => (
-                      <option key={building.id} value={building.id}>{building.name}</option>
-                    ))}
-                  </select>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <input
-                      type="number"
-                      min={1}
-                      value={classroomForm.floor}
-                      onChange={(e) => setClassroomForm((current) => ({ ...current, floor: e.target.value }))}
-                      className="h-11 rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                      placeholder="Piso"
-                    />
-                    <select
-                      value={classroomForm.type}
-                      onChange={(e) => setClassroomForm((current) => ({ ...current, type: e.target.value as typeof classroomTypeOptions[number] }))}
-                      className="h-11 rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                    >
-                      {classroomTypeOptions.map((type) => (
-                        <option key={type} value={type}>{roomTypeLabel(type)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    <input
-                      type="number"
-                      min={4}
-                      max={20}
-                      value={classroomForm.gridWidth}
-                      onChange={(e) => setClassroomForm((current) => ({ ...current, gridWidth: e.target.value }))}
-                      className="h-11 rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                      placeholder="Columnas"
-                    />
-                    <input
-                      type="number"
-                      min={4}
-                      max={20}
-                      value={classroomForm.gridHeight}
-                      onChange={(e) => setClassroomForm((current) => ({ ...current, gridHeight: e.target.value }))}
-                      className="h-11 rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                      placeholder="Filas"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-2">
-                  <Button
-                    className="rounded-xl bg-warm-600 hover:bg-warm-500"
-                    disabled={savingClassroom || !classroomForm.name.trim() || !classroomForm.buildingId}
-                    onClick={createClassroom}
-                  >
-                    <Plus className="mr-2 h-4 w-4" /> Crear aula manualmente
-                  </Button>
-                  <Button
-                    variant="outline"
-                    className="rounded-xl border-rose-200 bg-white text-rose-700 hover:bg-rose-50"
-                    disabled={savingClassroom || !selectedId}
-                    onClick={() => setDeleteDialogOpen(true)}
-                  >
-                    <Trash2 className="mr-2 h-4 w-4" /> Eliminar aula seleccionada
-                  </Button>
-                </div>
-
-                <div className="rounded-xl border border-border bg-raised p-3 text-sm text-stone-600">
-                  Un aula con tickets historicos no se puede eliminar.
-                </div>
-
-                {classroomFeedback && <p className="text-sm text-stone-600">{classroomFeedback}</p>}
-              </CardContent>
-            </Card>
-          )}
-
-          {classrooms.map((classroom) => {
-            const active = classroom.id === selectedId
-            return (
-              <button
-                key={classroom.id}
-                type="button"
-                onClick={() => {
-                  setSelectedId(classroom.id)
-                  setTicketFeedback(null)
-                  setLayoutFeedback(null)
-                }}
-                className={`w-full rounded-xl border p-4 sm:p-5 text-left transition ${active ? 'border-warm-300 bg-warm-50' : 'border-border bg-card hover:bg-raised'}`}
-              >
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                  <div className="min-w-0">
-                    <p className="text-lg font-semibold text-stone-800">{classroom.name}</p>
-                    <p className="mt-1 text-sm text-stone-500">{classroom.building.name} · Piso {classroom.floor}</p>
-                  </div>
-                  <Badge className="rounded-md bg-raised text-stone-700">{roomTypeLabel(classroom.type)}</Badge>
-                </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-3 text-sm text-stone-600">
-                  <div className="rounded-xl border border-border bg-raised px-3 py-3">
-                    <p className="text-[11px] uppercase tracking-[0.2em] text-stone-500">Activos</p>
-                    <p className="mt-1 text-xl font-semibold text-stone-800">{classroom._count.assets}</p>
-                  </div>
-                  <div className="rounded-xl border border-border bg-raised px-3 py-3">
-                    <p className="text-[11px] uppercase tracking-[0.2em] text-stone-500">Tickets</p>
-                    <p className="mt-1 text-xl font-semibold text-stone-800">{classroom._count.tickets}</p>
-                  </div>
-                </div>
-              </button>
-            )
-          })}
-        </div>
-
-        <div className="space-y-6">
-          <Card className="rounded-xl border-border bg-card">
-            <CardHeader>
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div>
-                  <CardTitle className="text-stone-800">{mapData?.classroom.name || 'Cargando aula...'}</CardTitle>
-                  <CardDescription className="text-stone-500">
-                    {(classrooms.find((item) => item.id === selectedId)?.building.name || '')} · {mapData ? roomTypeLabel(mapData.classroom.type) : ''}
-                  </CardDescription>
-                </div>
-
-                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-end">
-                  {selectedId && (
-                    <Button variant="outline" className="w-full sm:w-auto border-border bg-raised text-stone-700 hover:bg-raised" onClick={() => downloadQr(selectedId, mapData?.classroom.name || 'aula')}>
-                      <Download className="mr-2 h-4 w-4" />
-                      Descargar QR
-                    </Button>
-                  )}
-
-                  {canManageSpaces && (
-                    <>
-                      <Button variant="outline" className="w-full sm:w-auto border-border bg-card text-stone-800" onClick={() => setLayoutMode((current) => !current)}>
-                        {layoutMode ? 'Bloquear layout' : 'Editar layout'}
-                      </Button>
-                      <Button variant="outline" className="w-full sm:w-auto border-border bg-card text-stone-800" onClick={autoArrangeLayout} disabled={savingLayout || !mapData}>
-                        <Sparkles className="mr-2 h-4 w-4" /> Autoordenar
-                      </Button>
-                      <Button variant="outline" className="w-full sm:w-auto border-border bg-card text-stone-800" onClick={() => createTeacherAsset('TABLE', `Puesto docente ${mapData?.classroom.name || ''}`)} disabled={savingLayout}>
-                        <Plus className="mr-2 h-4 w-4" /> Puesto docente
-                      </Button>
-                      <Button variant="outline" className="w-full sm:w-auto border-border bg-card text-stone-800" onClick={() => createTeacherAsset('COMPUTER', `PC docente ${mapData?.classroom.name || ''}`)} disabled={savingLayout}>
-                        <Plus className="mr-2 h-4 w-4" /> PC docente
-                      </Button>
-                    </>
-                  )}
-                </div>
+          <Card>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle>Espacios</CardTitle>
+                <span className="font-mono text-[11px] text-fg-faint tabular">{filteredClassrooms.length}/{classrooms.length}</span>
+              </div>
+              <div className="relative mt-2">
+                <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint" aria-hidden="true" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Buscar aula o edificio"
+                  aria-label="Buscar aula o edificio"
+                  className="h-10 pl-9 text-[13px]"
+                />
               </div>
             </CardHeader>
-            <CardContent>
-              {mapData && (
-                <ClassroomMap
-                  assets={mapData.assets}
-                  gridWidth={mapData.gridWidth}
-                  gridHeight={mapData.gridHeight}
-                  roomType={mapData.classroom.type}
-                  selectedAssetId={selectedAssetId}
-                   editable={canManageSpaces && layoutMode}
-                  onSelect={(asset) => {
-                    setSelectedAssetId(asset.id)
-                    setTicketFeedback(null)
-                    setLayoutFeedback(null)
-                  }}
-                  onEmptySelect={(x, y) => moveSelectedAsset(x, y)}
-                />
+            <CardContent className="px-3 pb-3">
+              {loadingClassrooms ? (
+                <div className="space-y-2 px-1">
+                  {[0, 1, 2, 3, 4].map((item) => <Skeleton key={item} className="h-[62px] w-full rounded-xl" />)}
+                </div>
+              ) : classroomsError ? (
+                <div className="rounded-xl border border-danger/25 bg-danger/[0.07] p-3.5 text-center">
+                  <p className="text-xs text-fg-soft">No se pudieron cargar las aulas.</p>
+                  <button type="button" onClick={() => refreshClassrooms()} className="focus-ring mt-2 text-xs font-semibold text-signal-300 hover:underline">
+                    Reintentar
+                  </button>
+                </div>
+              ) : filteredClassrooms.length === 0 ? (
+                <div className="px-3 py-8 text-center">
+                  <p className="text-sm font-medium text-fg-soft">{classrooms.length === 0 ? 'Aún no hay aulas' : 'Sin coincidencias'}</p>
+                  <p className="mt-1 text-xs text-fg-muted">
+                    {classrooms.length === 0 ? 'Crea el primer espacio para empezar.' : 'Prueba con otro nombre o edificio.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="max-h-[300px] space-y-1.5 overflow-y-auto pr-1 scroll-thin sm:max-h-[420px] xl:max-h-[calc(100dvh-430px)]">
+                  {filteredClassrooms.map((classroom) => {
+                    const active = classroom.id === selectedId
+                    return (
+                      <button
+                        key={classroom.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedId(classroom.id)
+                          setTicketFeedback(null)
+                          setLayoutFeedback(null)
+                          setAiSuggestion(null)
+                          setLayoutMode(false)
+                        }}
+                        aria-pressed={active}
+                        className={cn(
+                          'focus-ring group w-full rounded-xl border px-3 py-2.5 text-left transition-colors duration-150',
+                          active
+                            ? 'border-signal/45 bg-signal/[0.08]'
+                            : 'border-transparent bg-transparent hover:border-white/[0.07] hover:bg-white/[0.03]',
+                        )}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <p className={cn('truncate text-[13px] font-semibold leading-snug', active ? 'text-fg' : 'text-fg-soft group-hover:text-fg')}>
+                            {classroom.name}
+                          </p>
+                          <Badge variant="secondary" className="shrink-0 px-2 py-0 text-[10px]">{roomTypeLabel(classroom.type)}</Badge>
+                        </div>
+                        <p className="mt-1 truncate text-[11px] text-fg-faint">{classroom.building?.name} · Piso {classroom.floor}</p>
+                        <div className="mt-2 flex items-center gap-3 font-mono text-[10px] text-fg-faint tabular">
+                          <span>{classroom._count.assets} {classroom._count.assets === 1 ? 'activo' : 'activos'}</span>
+                          <span className={classroom._count.tickets > 0 ? 'text-signal-300' : ''}>
+                            {classroom._count.tickets} {classroom._count.tickets === 1 ? 'ticket' : 'tickets'}
+                          </span>
+                        </div>
+                      </button>
+                    )
+                  })}
+                </div>
               )}
             </CardContent>
           </Card>
 
-          {canManageSpaces && layoutMode && selectedAsset && (
-            <Card className="rounded-xl border-warm-200 bg-warm-50">
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between gap-3">
+          {canManageSpaces && (
+            <Card>
+              <CardHeader className="pb-3">
+                <button
+                  type="button"
+                  onClick={() => setShowCreate((current) => !current)}
+                  aria-expanded={showCreate}
+                  className="focus-ring flex w-full items-center justify-between gap-2 rounded-lg text-left"
+                >
                   <div>
-                    <p className="text-sm font-semibold text-stone-800">Edicion de layout</p>
-                    <p className="mt-1 text-sm text-stone-600">Haz clic en una celda vacia o usa estos controles para mover, eliminar o reorganizar el activo seleccionado.</p>
+                    <CardTitle className="text-[15px]">Nuevo espacio</CardTitle>
+                    <CardDescription>Da de alta un aula o laboratorio.</CardDescription>
                   </div>
-                  <Badge className="border border-warm-200 bg-white text-warm-700">Admin</Badge>
-                </div>
-                <div className="mt-4 rounded-xl border border-border bg-white p-3">
-                  <div className="flex items-center justify-between gap-3">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-[0.2em] text-stone-400">Malla del aula</p>
-                      <p className="mt-1 text-sm font-medium text-stone-800">{mapData?.gridWidth} columnas · {mapData?.gridHeight} filas</p>
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      <Button variant="outline" className="border-border bg-card text-stone-800" onClick={() => resizeGrid(-1, 0)} disabled={savingLayout || !mapData || mapData.gridWidth <= 4}>
-                        <Minus className="mr-2 h-4 w-4" /> Columna
-                      </Button>
-                      <Button variant="outline" className="border-border bg-card text-stone-800" onClick={() => resizeGrid(1, 0)} disabled={savingLayout || !mapData}>
-                        <Plus className="mr-2 h-4 w-4" /> Columna
-                      </Button>
-                      <Button variant="outline" className="border-border bg-card text-stone-800" onClick={() => resizeGrid(0, -1)} disabled={savingLayout || !mapData || mapData.gridHeight <= 4}>
-                        <Minus className="mr-2 h-4 w-4" /> Fila
-                      </Button>
-                      <Button variant="outline" className="border-border bg-card text-stone-800" onClick={() => resizeGrid(0, 1)} disabled={savingLayout || !mapData}>
-                        <Plus className="mr-2 h-4 w-4" /> Fila
-                      </Button>
-                    </div>
+                  <ChevronDown className={cn('h-4 w-4 shrink-0 text-fg-faint transition-transform duration-200', showCreate && 'rotate-180')} aria-hidden="true" />
+                </button>
+              </CardHeader>
+              {showCreate && (
+                <CardContent className="space-y-3.5">
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-medium text-fg-soft">Nombre</span>
+                    <Input
+                      value={classroomForm.name}
+                      onChange={(e) => setClassroomForm((current) => ({ ...current, name: e.target.value }))}
+                      placeholder="Aula 305 · Laboratorio de Suelos"
+                      className="h-10 text-[13px]"
+                    />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1.5 block text-xs font-medium text-fg-soft">Edificio</span>
+                    <Select
+                      value={classroomForm.buildingId}
+                      onChange={(e) => setClassroomForm((current) => ({ ...current, buildingId: e.target.value }))}
+                      className="h-10 text-[13px]"
+                    >
+                      {buildings.map((building) => (
+                        <option key={building.id} value={building.id}>{building.name}</option>
+                      ))}
+                    </Select>
+                  </label>
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-medium text-fg-soft">Piso</span>
+                      <Input
+                        type="number"
+                        min={1}
+                        value={classroomForm.floor}
+                        onChange={(e) => setClassroomForm((current) => ({ ...current, floor: e.target.value }))}
+                        className="h-10 text-[13px]"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-medium text-fg-soft">Tipo</span>
+                      <Select
+                        value={classroomForm.type}
+                        onChange={(e) => setClassroomForm((current) => ({ ...current, type: e.target.value as typeof classroomTypeOptions[number] }))}
+                        className="h-10 text-[13px]"
+                      >
+                        {classroomTypeOptions.map((type) => (
+                          <option key={type} value={type}>{roomTypeLabel(type)}</option>
+                        ))}
+                      </Select>
+                    </label>
                   </div>
-                </div>
-                <div className="mt-4 grid gap-2 sm:grid-cols-3">
-                  <div />
-                  <Button variant="outline" className="border-border bg-white text-stone-800" onClick={() => nudgeSelectedAsset(0, -1)} disabled={savingLayout || selectedAsset.posY <= 0}>
-                    <ArrowUp className="mr-2 h-4 w-4" /> Arriba
+                  <div className="grid grid-cols-2 gap-3">
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-medium text-fg-soft">Columnas</span>
+                      <Input
+                        type="number"
+                        min={4}
+                        max={20}
+                        value={classroomForm.gridWidth}
+                        onChange={(e) => setClassroomForm((current) => ({ ...current, gridWidth: e.target.value }))}
+                        className="h-10 text-[13px]"
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-medium text-fg-soft">Filas</span>
+                      <Input
+                        type="number"
+                        min={4}
+                        max={20}
+                        value={classroomForm.gridHeight}
+                        onChange={(e) => setClassroomForm((current) => ({ ...current, gridHeight: e.target.value }))}
+                        className="h-10 text-[13px]"
+                      />
+                    </label>
+                  </div>
+                  {classroomFeedback && (
+                    <p role="status" className={cn('rounded-lg border px-3 py-2 text-xs', classroomFeedback.type === 'success' ? 'border-ok/25 bg-ok/10 text-ok' : 'border-danger/25 bg-danger/10 text-danger')}>
+                      {classroomFeedback.text}
+                    </p>
+                  )}
+                  <Button
+                    className="w-full"
+                    disabled={savingClassroom || !classroomForm.name.trim() || !classroomForm.buildingId}
+                    onClick={createClassroom}
+                  >
+                    <Plus className="h-4 w-4" aria-hidden="true" />
+                    {savingClassroom ? 'Creando…' : 'Crear espacio'}
                   </Button>
-                  <div />
-                  <Button variant="outline" className="border-border bg-white text-stone-800" onClick={() => nudgeSelectedAsset(-1, 0)} disabled={savingLayout || selectedAsset.posX <= 1}>
-                    <ArrowLeft className="mr-2 h-4 w-4" /> Izquierda
-                  </Button>
-                  <Button variant="outline" className="border-border bg-white text-stone-800" onClick={() => nudgeSelectedAsset(0, 1)} disabled={savingLayout || !mapData || selectedAsset.posY >= mapData.gridHeight}>
-                    <ArrowDown className="mr-2 h-4 w-4" /> Abajo
-                  </Button>
-                  <Button variant="outline" className="border-border bg-white text-stone-800" onClick={() => nudgeSelectedAsset(1, 0)} disabled={savingLayout || !mapData || selectedAsset.posX >= mapData.gridWidth}>
-                    <ArrowRight className="mr-2 h-4 w-4" /> Derecha
-                  </Button>
-                </div>
-                <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                  <Button variant="outline" className="border-border bg-white text-stone-800" onClick={autoArrangeLayout} disabled={savingLayout || !mapData}>
-                    <Sparkles className="mr-2 h-4 w-4" /> Autoordenar aula
-                  </Button>
-                  <Button variant="outline" className="border-rose-200 bg-white text-rose-700 hover:bg-rose-50" onClick={() => setDeleteAssetDialogOpen(true)} disabled={savingLayout || !selectedAsset}>
-                    <Trash2 className="mr-2 h-4 w-4" /> Quitar activo
-                  </Button>
-                </div>
-                {layoutFeedback && <p className="mt-3 text-sm text-stone-600">{layoutFeedback}</p>}
-              </CardContent>
+                </CardContent>
+              )}
             </Card>
           )}
+        </div>
 
-          <div className="space-y-6">
-            <Card className="rounded-xl border-border bg-card">
+        {/* Mapa y gestión del aula */}
+        <div className="min-w-0 space-y-5">
+          <Card>
+            <CardHeader>
+              <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <CardTitle className="text-lg">
+                      {mapReady ? mapData!.classroom.name : loadingClassrooms ? 'Cargando aulas…' : selectedClassroom?.name || 'Selecciona un aula'}
+                    </CardTitle>
+                    <CardDescription className="mt-1">
+                      {selectedClassroom ? `${selectedClassroom.building?.name} · Piso ${selectedClassroom.floor} · ${roomTypeLabel(selectedClassroom.type)}` : 'Elige un espacio de la lista para ver su mapa.'}
+                    </CardDescription>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canManageSpaces && selectedId && (
+                      <Button size="sm" variant="secondary" onClick={() => downloadQr(selectedId, mapData?.classroom.name || 'aula')}>
+                        <Download className="h-3.5 w-3.5" aria-hidden="true" /> QR
+                      </Button>
+                    )}
+                    {canManageSpaces && (mapReady) && (
+                      <>
+                        <Button
+                          size="sm"
+                          variant={layoutMode ? 'default' : 'secondary'}
+                          onClick={() => setLayoutMode((current) => !current)}
+                        >
+                          {layoutMode ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
+                          {layoutMode ? 'Bloquear edición' : 'Editar layout'}
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={autoArrangeLayout} disabled={savingLayout}>
+                          <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Autoordenar
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => createTeacherAsset('TABLE', `Puesto docente ${mapData?.classroom.name || ''}`)} disabled={savingLayout}>
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Puesto docente
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => createTeacherAsset('COMPUTER', `PC docente ${mapData?.classroom.name || ''}`)} disabled={savingLayout}>
+                          <Plus className="h-3.5 w-3.5" aria-hidden="true" /> PC docente
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-danger hover:bg-danger/10 hover:text-danger"
+                          onClick={() => setDeleteDialogOpen(true)}
+                          disabled={savingClassroom || !selectedId}
+                          aria-label="Eliminar aula seleccionada"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        </Button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </CardHeader>
+            <CardContent>
+              {loadingClassrooms ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-24 w-full rounded-2xl" />
+                  <Skeleton className="h-[320px] w-full rounded-2xl" />
+                </div>
+              ) : classroomsError ? (
+                <div className="rounded-xl border border-danger/25 bg-danger/[0.07] px-4 py-8 text-center">
+                  <p className="text-sm font-medium text-fg">No se pudo cargar el mapa</p>
+                  <button type="button" onClick={() => refreshClassrooms()} className="focus-ring mt-2 text-xs font-semibold text-signal-300 hover:underline">
+                    Reintentar
+                  </button>
+                </div>
+              ) : !selectedId ? (
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-4 py-14 text-center">
+                  <p className="text-sm font-medium text-fg-soft">Sin espacios para mostrar</p>
+                  <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
+                    {canManageSpaces ? 'Crea un aula o laboratorio para empezar a registrar su inventario.' : 'Aún no hay aulas registradas.'}
+                  </p>
+                </div>
+              ) : mapLoading && !mapReady ? (
+                <div className="space-y-3">
+                  <Skeleton className="h-24 w-full rounded-2xl" />
+                  <Skeleton className="h-[320px] w-full rounded-2xl" />
+                </div>
+              ) : mapReady && mapData ? (
+                <>
+                  <ClassroomMap
+                    assets={mapData.assets}
+                    gridWidth={mapData.gridWidth}
+                    gridHeight={mapData.gridHeight}
+                    roomType={mapData.classroom.type}
+                    selectedAssetId={selectedAssetId}
+                    editable={canManageSpaces && layoutMode}
+                    onSelect={(asset) => {
+                      setSelectedAssetId(asset.id)
+                      setTicketFeedback(null)
+                      setAiSuggestion(null)
+                      setLayoutFeedback(null)
+                    }}
+                    onEmptySelect={(x, y) => { if (selectedAsset) moveSelectedAsset(x, y) }}
+                  />
+
+                  {canManageSpaces && layoutMode && (
+                    <div className="mt-5 space-y-4 border-t border-white/[0.07] pt-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <p className="text-sm font-semibold text-fg">Edición de layout</p>
+                          <p className="mt-0.5 text-xs text-fg-muted">Selecciona un activo y haz clic en una celda vacía o usa los controles.</p>
+                        </div>
+                        <span className="rounded-full border border-signal/30 bg-signal/10 px-2.5 py-0.5 font-mono text-[10px] text-signal-300">Malla {mapData.gridWidth} × {mapData.gridHeight}</span>
+                      </div>
+
+                      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+                        <div className="rounded-xl border border-white/[0.06] bg-ink-900/60 p-3.5">
+                          <p className="text-xs font-medium text-fg-soft">Tamaño de la malla</p>
+                          <div className="mt-3 grid grid-cols-2 gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <span className="mr-auto font-mono text-[10px] text-fg-faint">Columnas</span>
+                              <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => resizeGrid(-1, 0)} disabled={savingLayout || !mapData || mapData.gridWidth <= 4} aria-label="Quitar columna">
+                                <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Button>
+                              <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => resizeGrid(1, 0)} disabled={savingLayout || !mapData} aria-label="Agregar columna">
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Button>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="mr-auto font-mono text-[10px] text-fg-faint">Filas</span>
+                              <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => resizeGrid(0, -1)} disabled={savingLayout || !mapData || mapData.gridHeight <= 4} aria-label="Quitar fila">
+                                <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Button>
+                              <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => resizeGrid(0, 1)} disabled={savingLayout || !mapData} aria-label="Agregar fila">
+                                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                              </Button>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl border border-white/[0.06] bg-ink-900/60 p-3.5">
+                          <p className="text-center text-xs font-medium text-fg-soft">Mover activo</p>
+                          <div className="mx-auto mt-2.5 grid w-fit grid-cols-3 gap-1.5">
+                            <span />
+                            <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => nudgeSelectedAsset(0, -1)} disabled={savingLayout || !selectedAsset || selectedAsset.posY <= 0} aria-label="Mover arriba">
+                              <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                            <span />
+                            <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => nudgeSelectedAsset(-1, 0)} disabled={savingLayout || !selectedAsset || selectedAsset.posX <= 1} aria-label="Mover izquierda">
+                              <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                            <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => nudgeSelectedAsset(0, 1)} disabled={savingLayout || !selectedAsset || !mapData || selectedAsset.posY >= mapData.gridHeight} aria-label="Mover abajo">
+                              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                            <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => nudgeSelectedAsset(1, 0)} disabled={savingLayout || !selectedAsset || !mapData || selectedAsset.posX >= mapData.gridWidth} aria-label="Mover derecha">
+                              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </Button>
+                          </div>
+                        </div>
+
+                        <div className="rounded-xl border border-white/[0.06] bg-ink-900/60 p-3.5">
+                          <p className="text-xs font-medium text-fg-soft">Acciones</p>
+                          <div className="mt-3 flex flex-col gap-2">
+                            <Button size="sm" variant="secondary" onClick={autoArrangeLayout} disabled={savingLayout || !mapData}>
+                              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" /> Autoordenar aula
+                            </Button>
+                            <Button size="sm" variant="ghost" className="justify-start text-danger hover:bg-danger/10 hover:text-danger" onClick={() => setDeleteAssetDialogOpen(true)} disabled={savingLayout || !selectedAsset}>
+                              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" /> Quitar activo seleccionado
+                            </Button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {layoutFeedback && (
+                        <p role="status" className={cn('rounded-lg border px-3 py-2 text-xs', layoutFeedback.type === 'success' ? 'border-ok/25 bg-ok/10 text-ok' : 'border-danger/25 bg-danger/10 text-danger')}>
+                          {layoutFeedback.text}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {!layoutMode && layoutFeedback && (
+                    <p role="status" className={cn('mt-4 rounded-lg border px-3 py-2 text-xs', layoutFeedback.type === 'success' ? 'border-ok/25 bg-ok/10 text-ok' : 'border-danger/25 bg-danger/10 text-danger')}>
+                      {layoutFeedback.text}
+                    </p>
+                  )}
+                </>
+              ) : null}
+            </CardContent>
+          </Card>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            {/* Activo enfocado */}
+            <Card>
               <CardHeader>
-                <CardTitle className="text-stone-800">Activo enfocado</CardTitle>
-                <CardDescription className="text-stone-500">Detalle del activo seleccionado.</CardDescription>
+                <CardTitle>Activo seleccionado</CardTitle>
+                <CardDescription>Detalle del activo marcado en el mapa.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
+              <CardContent>
                 {selectedAsset ? (
-                  <>
-                    <div className="space-y-4 rounded-lg border border-border bg-raised p-4 sm:p-5">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                        <div className="min-w-0">
-                          <p className="truncate text-xl font-semibold text-stone-800 sm:text-2xl">{selectedAsset.label}</p>
-                          <p className="mt-1 text-sm text-stone-500">{assetTypeLabel(selectedAsset.type)}</p>
-                        </div>
-                        <Badge className={statusColor(selectedAsset.status)}>{statusLabel(selectedAsset.status)}</Badge>
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-white/[0.07] bg-ink-900/70 p-4">
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-lg font-semibold tracking-tight text-fg">{selectedAsset.label}</p>
+                        <p className="mt-0.5 text-xs text-fg-muted">{assetTypeLabel(selectedAsset.type)}</p>
                       </div>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <div className="rounded-xl border border-border bg-card px-4 py-3">
-                          <p className="text-[11px] uppercase tracking-[0.2em] text-stone-500">Fila</p>
-                          <p className="mt-1 text-xl font-semibold text-stone-800">{selectedAsset.posY === 0 ? 'Frente docente' : selectedAsset.posY}</p>
-                        </div>
-                        <div className="rounded-xl border border-border bg-card px-4 py-3">
-                          <p className="text-[11px] uppercase tracking-[0.2em] text-stone-500">Columna</p>
-                          <p className="mt-1 text-xl font-semibold text-stone-800">{selectedAsset.posX}</p>
-                        </div>
+                      <Badge className={statusColor(selectedAsset.status)}>{statusLabel(selectedAsset.status)}</Badge>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="rounded-xl border border-white/[0.06] bg-card px-3.5 py-3">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">Fila</p>
+                        <p className="mt-1 font-display text-lg font-semibold text-fg">{selectedAsset.posY === 0 ? 'Frente docente' : selectedAsset.posY}</p>
+                      </div>
+                      <div className="rounded-xl border border-white/[0.06] bg-card px-3.5 py-3">
+                        <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">Columna</p>
+                        <p className="mt-1 font-display text-lg font-semibold text-fg tabular">{selectedAsset.posX}</p>
+                      </div>
+                    </div>
+                    <p className="text-xs leading-relaxed text-fg-faint">
+                      Selecciona otro activo en el mapa para inspeccionarlo o reportar una incidencia sobre él.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
+                    <p className="text-sm font-medium text-fg-soft">Ningún activo seleccionado</p>
+                    <p className="mt-1 text-xs text-fg-muted">Toca un activo del mapa para ver su ficha.</p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Reportar incidencia */}
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-signal/25 bg-signal/10 text-signal-300">
+                    <Ticket className="h-4 w-4" aria-hidden="true" />
+                  </span>
+                  <div>
+                    <CardTitle>Reportar incidencia</CardTitle>
+                    <CardDescription>
+                      {selectedAsset ? `Se creará un ticket sobre ${selectedAsset.label}.` : 'Selecciona un activo en el mapa para continuar.'}
+                    </CardDescription>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                {selectedAsset ? (
+                  <div className="space-y-3.5">
+                    <label className="block">
+                      <span className="mb-1.5 block text-xs font-medium text-fg-soft">Título</span>
+                      <Input
+                        value={ticketForm.title}
+                        onChange={(e) => setTicketForm((current) => ({ ...current, title: e.target.value }))}
+                        placeholder="Título del incidente"
+                        className="h-10 text-[13px]"
+                      />
+                    </label>
+
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label htmlFor="ticket-description" className="text-xs font-medium text-fg-soft">Descripción</label>
+                        <button
+                          type="button"
+                          onClick={() => suggestPriority(ticketForm.description)}
+                          disabled={classifying || ticketForm.description.trim().length < 5}
+                          className="focus-ring inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-signal-300 transition-colors hover:bg-signal/10 disabled:opacity-40"
+                        >
+                          <Sparkles className={cn('h-3 w-3', classifying && 'animate-pulse-soft')} aria-hidden="true" />
+                          {classifying ? 'Analizando…' : 'Sugerir prioridad'}
+                        </button>
+                      </div>
+                      <Textarea
+                        id="ticket-description"
+                        value={ticketForm.description}
+                        onChange={(e) => { setTicketForm((current) => ({ ...current, description: e.target.value })); setTicketFeedback(null) }}
+                        placeholder="¿Qué falla, cómo se manifiesta y desde cuándo ocurre?"
+                        className="min-h-[92px] text-[13px]"
+                      />
+                      <div className="mt-2.5 flex flex-wrap gap-1.5">
+                        {quickSymptoms.map((symptom) => (
+                          <button
+                            key={symptom}
+                            type="button"
+                            onClick={() => applySymptom(symptom)}
+                            className="focus-ring btn-press rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-fg-muted transition-colors hover:border-signal/30 hover:bg-signal/[0.07] hover:text-fg"
+                          >
+                            {symptom}
+                          </button>
+                        ))}
                       </div>
                     </div>
 
-                    <div className="rounded-xl border border-border bg-card p-4">
-                      <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-stone-400">
-                        <Ticket className="h-4 w-4" /> Registrar incidencia
-                      </div>
-                      <p className="mt-2 text-sm text-stone-500">Crea el ticket directamente sobre este activo.</p>
-                      <div className="mt-4 space-y-3">
-                        <input
-                          value={ticketForm.title}
-                          onChange={(e) => setTicketForm((current) => ({ ...current, title: e.target.value }))}
-                          className="h-11 w-full rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                          placeholder="Titulo del incidente"
-                        />
-                        <textarea
-                          value={ticketForm.description}
-                          onChange={(e) => setTicketForm((current) => ({ ...current, description: e.target.value }))}
-                          className="min-h-28 w-full rounded-xl border border-border bg-raised px-3 py-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                          placeholder="Describe claramente que falla, como se manifiesta y desde cuando ocurre."
-                        />
-                        <div className="grid gap-3 sm:grid-cols-[160px_minmax(0,1fr)]">
-                          <select
-                            value={ticketForm.priority}
-                            onChange={(e) => setTicketForm((current) => ({ ...current, priority: e.target.value as typeof priorityOptions[number] }))}
-                            className="h-11 rounded-xl border border-border bg-raised px-3 text-sm text-stone-800 outline-none focus:border-warm-400"
-                          >
-                            {priorityOptions.map((priority) => (
-                              <option key={priority} value={priority}>{priorityLabel(priority)}</option>
-                            ))}
-                          </select>
-                          <Button
-                            className="rounded-xl bg-warm-600 hover:bg-warm-500"
-                            disabled={submittingTicket || !ticketForm.title.trim() || !ticketForm.description.trim()}
-                            onClick={createTicket}
-                          >
-                            {submittingTicket ? 'Registrando...' : 'Abrir ticket en este activo'}
-                          </Button>
-                        </div>
-                        <div className={`inline-flex rounded-full px-3 py-1 text-xs ${priorityColor(ticketForm.priority)}`}>
-                          Prioridad seleccionada: {priorityLabel(ticketForm.priority)}
-                        </div>
-                        {ticketFeedback && <p className="text-sm text-stone-600">{ticketFeedback}</p>}
-                      </div>
+                    <div>
+                      <label htmlFor="ticket-priority" className="mb-1.5 block text-xs font-medium text-fg-soft">Prioridad</label>
+                      <Select
+                        id="ticket-priority"
+                        value={ticketForm.priority}
+                        onChange={(e) => setTicketForm((current) => ({ ...current, priority: e.target.value as typeof priorityOptions[number] }))}
+                        className="h-10 text-[13px]"
+                      >
+                        {priorityOptions.map((priority) => (
+                          <option key={priority} value={priority}>{priorityLabel(priority)}</option>
+                        ))}
+                      </Select>
+                      {aiSuggestion && (
+                        <p className="mt-1.5 text-[11px] text-fg-muted">
+                          Prioridad sugerida por IA: <span className="font-medium text-signal-300">{priorityLabel(aiSuggestion.priority)}</span>
+                          {aiSuggestion.confidence ? ` (${Math.round(aiSuggestion.confidence * 100)}% de confianza)` : ''}. Puedes cambiarla.
+                        </p>
+                      )}
                     </div>
-                  </>
+
+                    {ticketFeedback && (
+                      <p role="status" className={cn('rounded-lg border px-3 py-2 text-xs', ticketFeedback.type === 'success' ? 'border-ok/25 bg-ok/10 text-ok' : 'border-danger/25 bg-danger/10 text-danger')}>
+                        {ticketFeedback.text}
+                      </p>
+                    )}
+
+                    <Button
+                      className="w-full"
+                      disabled={submittingTicket || !ticketForm.title.trim() || !ticketForm.description.trim()}
+                      onClick={createTicket}
+                    >
+                      {submittingTicket ? (
+                        <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-ink-950/25 border-t-ink-950" aria-hidden="true" />
+                      ) : (
+                        <Ticket className="h-4 w-4" aria-hidden="true" />
+                      )}
+                      {submittingTicket ? 'Registrando…' : 'Abrir ticket en este activo'}
+                    </Button>
+                    <p className="text-[11px] text-fg-faint">
+                      Describe el problema con claridad; los técnicos verán la ubicación y el activo automáticamente.
+                    </p>
+                  </div>
                 ) : (
-                  <motion.div
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    className="rounded-lg border border-dashed border-border px-4 py-10 text-center text-stone-500"
-                  >
-                    Selecciona un activo para ver su ficha y registrar una incidencia.
-                  </motion.div>
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
+                    <p className="text-sm font-medium text-fg-soft">Elige un activo</p>
+                    <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
+                      Selecciona un activo en el mapa para registrar una incidencia sobre él.
+                    </p>
+                  </div>
                 )}
               </CardContent>
             </Card>

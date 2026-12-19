@@ -1,41 +1,124 @@
 'use client'
 
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 
 interface TrendChartProps {
   data: Array<{ name: string; tickets?: number; total?: number; resolved?: number }>
+  height?: number
 }
 
-export function TrendChart({ data }: TrendChartProps) {
+interface TooltipPayloadItem {
+  dataKey?: string | number
+  value?: number | string
+  color?: string
+}
+
+function ChartTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean
+  payload?: TooltipPayloadItem[]
+  label?: string | number
+}) {
+  if (!active || !payload?.length) return null
   return (
-    <ResponsiveContainer width="100%" height={280}>
-      <LineChart data={data} margin={{ top: 10, right: 8, left: -12, bottom: 0 }}>
-        <defs>
-          <linearGradient id="ticketsLine" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#d97706" />
-            <stop offset="100%" stopColor="#f59e0b" />
-          </linearGradient>
-          <linearGradient id="resolvedLine" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#059669" />
-            <stop offset="100%" stopColor="#10b981" />
-          </linearGradient>
-        </defs>
-        <CartesianGrid stroke="rgba(120,113,108,.12)" strokeDasharray="3 3" />
-        <XAxis dataKey="name" tick={{ fill: '#78716c', fontSize: 11 }} axisLine={false} tickLine={false} />
-        <YAxis tick={{ fill: '#78716c', fontSize: 11 }} axisLine={false} tickLine={false} allowDecimals={false} />
-        <Tooltip
-          contentStyle={{
-            background: '#ffffff',
-            border: '1px solid #e5e0da',
-            borderRadius: '8px',
-            color: '#1c1917',
-            fontSize: '12px',
-            boxShadow: '0 4px 12px rgba(0,0,0,.08)',
-          }}
-        />
-        <Line type="monotone" dataKey="tickets" stroke="url(#ticketsLine)" strokeWidth={2.5} dot={{ fill: '#d97706', r: 3 }} activeDot={{ r: 5 }} />
-        <Line type="monotone" dataKey="resolved" stroke="url(#resolvedLine)" strokeWidth={2} dot={false} activeDot={{ r: 4 }} />
-      </LineChart>
-    </ResponsiveContainer>
+    <div className="rounded-xl border border-white/10 bg-ink-850/95 px-3.5 py-2.5 shadow-popover backdrop-blur">
+      <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">{label}</p>
+      <div className="mt-1.5 space-y-1">
+        {payload.map((item) => (
+          <div key={String(item.dataKey)} className="flex items-center gap-2 text-xs">
+            <span
+              className="h-2 w-2 rounded-full"
+              style={{ backgroundColor: item.dataKey === 'resolved' ? '#3DDC97' : '#FF6B2C' }}
+              aria-hidden="true"
+            />
+            <span className="text-fg-muted">{item.dataKey === 'resolved' ? 'Resueltos' : 'Reportados'}</span>
+            <span className="ml-auto font-mono font-medium text-fg tabular">{item.value}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export function TrendChart({ data, height = 280 }: TrendChartProps) {
+  const series = (data || []).map((item) => ({
+    name: item.name,
+    tickets: item.tickets ?? item.total ?? 0,
+    resolved: item.resolved ?? 0,
+  }))
+
+  if (!series.length) {
+    return (
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 py-14 text-center" style={{ minHeight: height }}>
+        <p className="text-sm font-medium text-fg-soft">Sin actividad todavía</p>
+        <p className="mt-1 text-xs text-fg-muted">Cuando se registren tickets aparecerán aquí.</p>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      <div className="mb-3 flex items-center gap-4 text-[11px] text-fg-muted">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-signal" aria-hidden="true" /> Reportados
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-ok" aria-hidden="true" /> Resueltos
+        </span>
+      </div>
+      <ResponsiveContainer width="100%" height={height}>
+        <AreaChart data={series} margin={{ top: 8, right: 14, left: -20, bottom: 0 }}>
+          <defs>
+            <linearGradient id="ticketsFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#FF6B2C" stopOpacity={0.28} />
+              <stop offset="100%" stopColor="#FF6B2C" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="resolvedFill" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#3DDC97" stopOpacity={0.2} />
+              <stop offset="100%" stopColor="#3DDC97" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <XAxis
+            dataKey="name"
+            tick={{ fill: '#77859A', fontSize: 11, fontFamily: 'var(--font-mono)' }}
+            axisLine={false}
+            tickLine={false}
+            tickMargin={10}
+            minTickGap={16}
+            interval={Math.max(0, Math.ceil(series.length / 8) - 1)}
+          />
+          <YAxis
+            tick={{ fill: '#77859A', fontSize: 11, fontFamily: 'var(--font-mono)' }}
+            axisLine={false}
+            tickLine={false}
+            allowDecimals={false}
+            width={36}
+          />
+          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }} />
+          <Area
+            type="monotone"
+            dataKey="tickets"
+            stroke="#FF6B2C"
+            strokeWidth={2}
+            fill="url(#ticketsFill)"
+            dot={false}
+            activeDot={{ r: 4, fill: '#FF6B2C', stroke: '#0B0F16', strokeWidth: 2 }}
+          />
+          <Area
+            type="monotone"
+            dataKey="resolved"
+            stroke="#3DDC97"
+            strokeWidth={2}
+            fill="url(#resolvedFill)"
+            dot={false}
+            activeDot={{ r: 4, fill: '#3DDC97', stroke: '#0B0F16', strokeWidth: 2 }}
+          />
+        </AreaChart>
+      </ResponsiveContainer>
+    </div>
   )
 }

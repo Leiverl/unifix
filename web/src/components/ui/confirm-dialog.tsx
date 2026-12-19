@@ -30,25 +30,30 @@ export function ConfirmDialog({
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/30 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(420px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-card p-6 shadow-xl data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-[48%] data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-[48%]">
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] animate-fade-in" />
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(440px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-ink-850 p-6 shadow-popover animate-slide-in-top">
           <div className="flex items-start gap-4">
-            <div className={cn(
-              'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-              variant === 'danger' ? 'bg-rose-50 text-rose-600' : 'bg-warm-50 text-warm-600',
-            )}>
-              {variant === 'danger' ? <AlertTriangle className="h-5 w-5" /> : <AlertTriangle className="h-5 w-5" />}
+            <div
+              className={cn(
+                'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border',
+                variant === 'danger' ? 'border-danger/25 bg-danger/10 text-danger' : 'border-signal/25 bg-signal/10 text-signal-300',
+              )}
+            >
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </div>
-            <div className="flex-1 min-w-0">
-              <Dialog.Title className="text-base font-semibold text-stone-800">{title}</Dialog.Title>
-              <Dialog.Description className="mt-1 text-sm text-stone-500 leading-relaxed">{description}</Dialog.Description>
+            <div className="min-w-0 flex-1">
+              <Dialog.Title className="font-display text-lg font-semibold tracking-tight text-fg">{title}</Dialog.Title>
+              <Dialog.Description className="mt-1.5 text-sm leading-relaxed text-fg-muted">{description}</Dialog.Description>
             </div>
-            <Dialog.Close className="rounded-md p-1 text-stone-400 hover:bg-raised hover:text-stone-700">
-              <X className="h-4 w-4" />
+            <Dialog.Close
+              aria-label="Cerrar"
+              className="focus-ring -mr-1 -mt-1 rounded-lg p-1.5 text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+            >
+              <X className="h-4 w-4" aria-hidden="true" />
             </Dialog.Close>
           </div>
           <div className="mt-6 flex justify-end gap-2">
-            <Dialog.Close className="h-10 rounded-xl border border-border px-4 text-sm font-medium text-stone-600 hover:bg-raised">
+            <Dialog.Close className="btn-press focus-ring h-10 rounded-xl border border-border px-4 text-sm font-medium text-fg-soft hover:bg-white/[0.04]">
               {cancelLabel}
             </Dialog.Close>
             <button
@@ -56,11 +61,11 @@ export function ConfirmDialog({
               onClick={onConfirm}
               disabled={loading}
               className={cn(
-                'flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-medium text-white disabled:opacity-50',
-                variant === 'danger' ? 'bg-rose-600 hover:bg-rose-500' : 'bg-warm-600 hover:bg-warm-500',
+                'btn-press focus-ring flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink-950 disabled:opacity-50',
+                variant === 'danger' ? 'bg-danger hover:bg-[#ff8585]' : 'bg-signal hover:bg-signal-400',
               )}
             >
-              {loading && <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />}
+              {loading && <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-ink-950/25 border-t-ink-950" />}
               {confirmLabel}
             </button>
           </div>

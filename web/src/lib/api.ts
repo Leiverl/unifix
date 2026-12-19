@@ -81,9 +81,12 @@ async function request<T>(path: string, options: RequestOptions = {}) {
   const payload = await res.json().catch(() => null)
 
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== 'undefined') {
+    if (res.status === 401 && typeof window !== 'undefined' && !options.skipAuth) {
       localStorage.removeItem('token')
       localStorage.removeItem('session_user')
+      if (window.location.pathname !== '/login') {
+        window.location.replace('/login')
+      }
     }
 
     const message = payload?.message || payload?.error || `API Error: ${res.status}`
@@ -101,9 +104,12 @@ async function requestBlob(path: string, options: RequestOptions = {}) {
   })
 
   if (!res.ok) {
-    if (res.status === 401 && typeof window !== 'undefined') {
+    if (res.status === 401 && typeof window !== 'undefined' && !options.skipAuth) {
       localStorage.removeItem('token')
       localStorage.removeItem('session_user')
+      if (window.location.pathname !== '/login') {
+        window.location.replace('/login')
+      }
     }
 
     const message = await res.text().catch(() => `API Error: ${res.status}`)
@@ -140,7 +146,15 @@ export function clearSession() {
   localStorage.removeItem('session_user')
 }
 
+export interface PublicStats {
+  classrooms: number
+  assets: number
+  tickets: number
+  buildings: number
+}
+
 export const api = {
+  getPublicStats: () => request<PublicStats>('/health/stats', { skipAuth: true }),
   login: (email: string, password: string) => request<{ user: SessionUser; token: string }>('/auth/login', { method: 'POST', skipAuth: true, body: JSON.stringify({ email, password }) }),
   register: (data: { name: string; email: string; password: string }) => request<{ user: SessionUser; token: string }>('/auth/register', { method: 'POST', skipAuth: true, body: JSON.stringify(data) }),
   getBuildings: () => request<ApiBuilding[]>('/buildings'),
@@ -169,6 +183,14 @@ export const api = {
   getTopAssets: () => request<Array<any>>('/analytics/top-assets'),
   getLeaderboard: () => request<Array<any>>('/gamification/leaderboard'),
   getMyStats: () => request<any>('/gamification/my-stats'),
+  classifyTicket: (text: string) => request<{
+    text: string
+    tokens: string[]
+    detectedAssetType: string
+    confidence: number
+    detectedPriority: 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL'
+    priorityConfidence: number
+  }>('/ai-classifier/classify', { method: 'POST', body: JSON.stringify({ text }) }),
   getProfile: () => request<SessionUser>('/users/me'),
   updateProfile: (data: { name?: string; email?: string; password?: string }) => request<SessionUser>('/users/me', { method: 'PUT', body: JSON.stringify(data) }),
   getUsers: () => request<Array<any>>('/users'),

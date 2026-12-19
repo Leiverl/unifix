@@ -1,31 +1,32 @@
-import { CardSkeleton } from '@/components/ui/skeleton'
+import { CardSkeleton, Skeleton } from '@/components/ui/skeleton'
 
 export default function DashboardLoading() {
   return (
-    <div className="space-y-6 animate-pulse">
-      <div className="rounded-xl border border-border bg-card p-5 sm:p-6">
-        <div className="h-3 w-32 bg-stone-200 rounded mb-4" />
-        <div className="h-8 w-96 bg-stone-200 rounded mb-2" />
-        <div className="h-4 w-64 bg-stone-200 rounded" />
+    <div className="space-y-6">
+      <div className="space-y-2.5">
+        <Skeleton className="h-8 w-72 max-w-full" />
+        <Skeleton className="h-4 w-96 max-w-full" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <CardSkeleton key={i} />
         ))}
       </div>
-      <div className="rounded-xl border border-border bg-card p-5 space-y-4">
-        <div className="h-5 w-40 bg-stone-200 rounded" />
-        <div className="h-3 w-56 bg-stone-200 rounded" />
-        {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="flex items-center gap-4 border-b border-border py-3 last:border-0">
-            <div className="h-4 w-4 bg-stone-200 rounded-full" />
-            <div className="flex-1 space-y-2">
-              <div className="h-3 w-3/4 bg-stone-200 rounded" />
-              <div className="h-3 w-1/2 bg-stone-200 rounded" />
-            </div>
-            <div className="h-5 w-16 bg-stone-200 rounded-full" />
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="rounded-2xl border border-border bg-card p-5 lg:col-span-3">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="mt-2 h-3 w-56" />
+          <Skeleton className="mt-5 h-[280px] w-full rounded-xl" />
+        </div>
+        <div className="rounded-2xl border border-border bg-card p-5 lg:col-span-2">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="mt-2 h-3 w-48" />
+          <div className="mt-5 space-y-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-10 w-full" />
+            ))}
           </div>
-        ))}
+        </div>
       </div>
     </div>
   )

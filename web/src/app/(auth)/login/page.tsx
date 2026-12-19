@@ -1,25 +1,61 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, ArrowRight, Building2, KeyRound, Radar, ShieldCheck } from 'lucide-react'
-import { api, saveSession } from '@/lib/api'
+import { AlertCircle, ArrowRight, Building2, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
+import { api, getSessionUser, PublicStats, saveSession } from '@/lib/api'
+
+const demoAccounts = [
+  { role: 'Administrador', email: 'admin@unifix.com', icon: ShieldCheck },
+  { role: 'Técnico', email: 'tec1@unifix.com', icon: Wrench },
+  { role: 'Estudiante', email: 'est1@unifix.com', icon: GraduationCap },
+]
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [stats, setStats] = useState<PublicStats | null>(null)
+  const [clock, setClock] = useState('')
   const router = useRouter()
+
+  useEffect(() => {
+    const updateClock = () => setClock(new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' }))
+    updateClock()
+    const timer = setInterval(updateClock, 30000)
+    return () => clearInterval(timer)
+  }, [])
+
+  useEffect(() => {
+    const session = getSessionUser()
+    if (session && typeof window !== 'undefined' && localStorage.getItem('token')) {
+      router.replace(session.role === 'STUDENT' ? '/tickets' : '/')
+    }
+  }, [router])
+
+  useEffect(() => {
+    api.getPublicStats().then(setStats).catch(() => null)
+  }, [])
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     setError('')
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError('Ingresa un correo institucional válido.')
+      return
+    }
+    if (!password) {
+      setError('Ingresa tu contraseña.')
+      return
+    }
     setLoading(true)
     try {
-      const res = await api.login(email, password)
+      const res = await api.login(email.trim(), password)
       saveSession(res.token, res.user)
-      router.replace('/')
+      const isStudent = res.user.role === 'STUDENT'
+      router.replace(isStudent ? '/tickets' : '/')
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión')
     } finally {
@@ -27,106 +63,193 @@ export default function LoginPage() {
     }
   }
 
+  function fillDemo(demoEmail: string) {
+    setEmail(demoEmail)
+    setPassword('123456')
+    setError('')
+  }
+
   return (
-    <div className="min-h-screen bg-base flex flex-col">
-      <div className="h-1 w-full bg-gradient-to-r from-warm-600 via-amber-500 to-orange-500" />
+    <div className="relative min-h-[100dvh] overflow-hidden bg-ink-950 text-fg">
+      {/* Fondo técnico */}
+      <div className="pointer-events-none absolute inset-0 bg-grid-dots bg-grid-sm opacity-60" aria-hidden="true" />
+      <div className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full bg-signal/[0.12] blur-[120px]" aria-hidden="true" />
 
-      <div className="flex flex-1 flex-col lg:flex-row">
-        <div className="flex flex-col justify-center px-6 py-12 lg:w-1/2 lg:px-12 xl:px-16">
-          <div className="inline-flex w-fit items-center gap-2 rounded-full border border-warm-600/20 bg-warm-50 px-3 py-1.5 text-xs text-warm-700">
-            <ShieldCheck className="h-3.5 w-3.5" />
-            Centro operativo FIC
-          </div>
-
-          <h1 className="mt-8 text-3xl font-bold leading-tight text-stone-900 sm:text-4xl lg:text-5xl">
-            Reportes, trazabilidad y control visual en una sola experiencia.
-          </h1>
-
-          <p className="mt-4 max-w-lg text-stone-500 sm:text-lg">
-            Aulas, laboratorios, tickets, QR y analítica convertidos en una operación clara para la Facultad de Ingeniería Civil.
-          </p>
-
-          <div className="mt-10 grid gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-border bg-card p-4">
-              <Building2 className="h-5 w-5 text-emerald-600" />
-              <p className="mt-3 text-2xl font-bold text-stone-800">6</p>
-              <p className="text-xs text-stone-400">espacios</p>
-            </div>
-            <div className="rounded-xl border border-border bg-card p-4">
-              <Radar className="h-5 w-5 text-warm-600" />
-              <p className="mt-3 text-2xl font-bold text-stone-800">251</p>
-              <p className="text-xs text-stone-400">activos</p>
-            </div>
-            <div className="rounded-xl border border-border bg-card p-4">
-              <KeyRound className="h-5 w-5 text-orange-500" />
-              <p className="mt-3 text-2xl font-bold text-stone-800">50</p>
-              <p className="text-xs text-stone-400">incidentes</p>
+      <div className="relative mx-auto grid min-h-[100dvh] w-full max-w-[1440px] lg:grid-cols-[1.05fr_0.95fr]">
+        {/* Panel narrativo (escritorio) */}
+        <section className="relative hidden flex-col justify-between overflow-hidden px-10 py-10 lg:flex xl:px-16">
+          <div className="flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-signal/30 bg-signal/10 text-signal-300">
+              <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+            </span>
+            <div>
+              <p className="font-display text-lg font-semibold leading-none tracking-tight text-fg">UniFix TI</p>
+              <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-faint">Facultad de Ingeniería Civil · UTMACH</p>
             </div>
           </div>
-        </div>
 
-        <div className="flex flex-1 items-center justify-center px-6 py-12 lg:px-12">
-          <div className="w-full max-w-md">
-            <div className="rounded-2xl border border-border bg-card p-6 sm:p-8">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] uppercase tracking-wider text-warm-600 font-medium">Acceso</p>
-                  <h2 className="mt-1 text-xl font-semibold text-stone-900">Entrar al sistema</h2>
-                </div>
-                <span className="rounded-md bg-warm-50 px-2 py-1 text-[10px] font-medium text-warm-700">Seguro</span>
+          <div className="relative max-w-xl">
+            <div className="relative mb-8 hidden h-[176px] w-full overflow-hidden rounded-2xl border border-white/[0.07] bg-ink-900/70 xl:block">
+              <div className="absolute inset-0 bg-grid-dots bg-grid-sm opacity-50" aria-hidden="true" />
+              <div className="absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border border-signal/20" aria-hidden="true" />
+              <div className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-signal/30" aria-hidden="true" />
+              <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-signal/45 bg-signal/10" aria-hidden="true" />
+              <div className="signal-sweep absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full" aria-hidden="true" />
+              <span className="absolute left-[22%] top-[30%] h-1.5 w-1.5 animate-pulse-soft rounded-full bg-ok" aria-hidden="true" />
+              <span className="absolute left-[70%] top-[38%] h-1.5 w-1.5 animate-pulse-soft rounded-full bg-signal [animation-delay:400ms]" aria-hidden="true" />
+              <span className="absolute left-[58%] top-[72%] h-1.5 w-1.5 animate-pulse-soft rounded-full bg-info [animation-delay:800ms]" aria-hidden="true" />
+              <p className="absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-faint">Monitor de incidencias · en línea</p>
+              <p className="absolute right-4 top-3 font-mono text-[10px] tabular text-fg-faint">{clock || '--:--'}</p>
+            </div>
+
+            <h1 className="font-display text-[44px] font-semibold leading-[1.05] tracking-[-0.03em] text-fg xl:text-[54px]">
+              Cada incidencia,
+              <br />
+              en el <span className="text-signal">mapa correcto.</span>
+            </h1>
+            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-fg-muted">
+              Reporta fallas en aulas y laboratorios de la FIC, sigue su atención y consulta el estado de la infraestructura.
+            </p>
+
+            <div className="mt-8 grid grid-cols-3 gap-3">
+              {[
+                { label: 'Espacios', value: stats?.classrooms, icon: Building2 },
+                { label: 'Activos', value: stats?.assets, icon: Sparkles },
+                { label: 'Incidentes', value: stats?.tickets, icon: AlertCircle },
+              ].map((item) => {
+                const Icon = item.icon
+                return (
+                  <div key={item.label} className="rounded-2xl border border-white/[0.07] bg-card/80 px-4 py-3.5">
+                    <Icon className="h-4 w-4 text-signal-300" aria-hidden="true" />
+                    <p className="mt-3 font-display text-2xl font-semibold leading-none text-fg tabular">
+                      {item.value ?? '—'}
+                    </p>
+                    <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">{item.label}</p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-fg-faint">INNOVA UTMACH 2026 · Gestión de activos e incidentes</p>
+        </section>
+
+        {/* Formulario */}
+        <section className="flex flex-col justify-center px-5 py-8 sm:px-10 lg:border-l lg:border-white/[0.06] lg:bg-ink-900/40 lg:px-12">
+          <div className="mx-auto w-full max-w-[420px]">
+            <div className="mb-8 flex items-center gap-3 lg:hidden">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-signal/30 bg-signal/10 text-signal-300">
+                <ShieldCheck className="h-5 w-5" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="font-display text-base font-semibold leading-none text-fg">UniFix TI</p>
+                <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.14em] text-fg-faint">FIC · UTMACH</p>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-white/[0.08] bg-ink-850/90 p-6 shadow-popover sm:p-7">
+              <div>
+                <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">Inicia sesión</h2>
+                <p className="mt-1.5 text-sm text-fg-muted">Usa tu cuenta activa del sistema.</p>
               </div>
 
-              <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+              <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
                 {error && (
-                  <div className="flex items-start gap-2 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700">
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <div role="alert" className="flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger/[0.08] px-3.5 py-3 text-sm text-danger animate-slide-in-top">
+                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                     <span>{error}</span>
                   </div>
                 )}
 
                 <div>
-                  <label className="mb-1.5 block text-sm text-stone-600">Correo</label>
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-raised px-3 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 outline-none transition focus:border-warm-500/50 focus:ring-1 focus:ring-warm-500/30"
-                    placeholder="tu-correo@institucion.edu"
-                    required
-                  />
+                  <label htmlFor="login-email" className="mb-1.5 block text-xs font-medium text-fg-soft">Correo institucional</label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint" aria-hidden="true" />
+                    <input
+                      id="login-email"
+                      type="email"
+                      autoComplete="email"
+                      autoFocus
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="field pl-10"
+                      placeholder="tu-correo@institucion.edu"
+                      required
+                    />
+                  </div>
                 </div>
 
                 <div>
-                  <label className="mb-1.5 block text-sm text-stone-600">Contraseña</label>
-                  <input
-                    type="password"
-                    autoComplete="current-password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="w-full rounded-lg border border-border bg-raised px-3 py-2.5 text-sm text-stone-800 placeholder:text-stone-400 outline-none transition focus:border-warm-500/50 focus:ring-1 focus:ring-warm-500/30"
-                    placeholder="Ingresa tu contraseña"
-                    required
-                  />
+                  <label htmlFor="login-password" className="mb-1.5 block text-xs font-medium text-fg-soft">Contraseña</label>
+                  <div className="relative">
+                    <LockKeyhole className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-fg-faint" aria-hidden="true" />
+                    <input
+                      id="login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="field pl-10 pr-11"
+                      placeholder="Ingresa tu contraseña"
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((current) => !current)}
+                      aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      className="focus-ring absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+                    >
+                      {showPassword ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
+                    </button>
+                  </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={loading}
-                  className="group flex w-full items-center justify-center gap-2 rounded-lg bg-warm-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-warm-700 disabled:opacity-50"
+                  className="btn-press focus-ring group flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-signal text-sm font-semibold text-ink-950 transition-colors hover:bg-signal-400 disabled:opacity-55"
                 >
-                  {loading ? 'Conectando...' : 'Ingresar'}
-                  <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
+                  {loading ? (
+                    <>
+                      <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-ink-950/25 border-t-ink-950" aria-hidden="true" />
+                      Conectando…
+                    </>
+                  ) : (
+                    <>
+                      Ingresar
+                      <ArrowRight className="h-4 w-4 transition-transform duration-200 ease-out-expo group-hover:translate-x-0.5" aria-hidden="true" />
+                    </>
+                  )}
                 </button>
               </form>
 
-              <div className="mt-6 rounded-lg border border-border bg-raised p-3 text-xs text-stone-500">
-                <p className="font-medium text-stone-700">Acceso institucional</p>
-                <p className="mt-1 leading-5">Usa tu cuenta activa del sistema. Si no puedes entrar, solicita soporte o restablecimiento al administrador.</p>
+              <div className="mt-6 border-t border-white/[0.07] pt-5">
+                <p className="text-[11px] font-medium text-fg-faint">Cuentas de demostración · contraseña <span className="font-mono text-fg-muted">123456</span></p>
+                <div className="mt-2.5 grid grid-cols-3 gap-2">
+                  {demoAccounts.map((account) => {
+                    const Icon = account.icon
+                    return (
+                      <button
+                        key={account.email}
+                        type="button"
+                        onClick={() => fillDemo(account.email)}
+                        title={account.email}
+                        className="focus-ring btn-press flex flex-col items-center gap-1.5 rounded-xl border border-white/[0.07] bg-ink-900 px-2 py-2.5 text-[11px] font-medium text-fg-muted transition-colors hover:border-signal/30 hover:bg-signal/[0.06] hover:text-fg"
+                      >
+                        <Icon className="h-4 w-4 text-signal-300" aria-hidden="true" />
+                        {account.role}
+                      </button>
+                    )
+                  })}
+                </div>
               </div>
             </div>
+
+            <p className="mt-5 text-center text-xs leading-relaxed text-fg-faint">
+              ¿Problemas para entrar? Solicita restablecimiento al administrador del sistema.
+            </p>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   )

@@ -79,7 +79,7 @@ export class NotificationsService implements OnModuleInit {
     if (roles.length === 0) return [];
 
     const rows = await this.db.queryMany(
-      `SELECT id FROM "User" WHERE "isActive" = true AND role = ANY($1::text[])`,
+      `SELECT id FROM "User" WHERE "isActive" = true AND role::text = ANY($1::text[])`,
       [roles],
     );
     return rows.map((row) => row.id as string);

@@ -15,10 +15,10 @@ const assetKeywords: Record<string, string[]> = {
 };
 
 const priorityKeywords: Record<string, string[]> = {
-  CRITICAL: ['emergencia', 'incendio', 'corto circuito', 'humo', 'fuego', 'descarga', 'accidente', 'lesión', 'herido', 'riesgo'],
-  HIGH: ['urgente', 'no funciona', 'roto', 'dañado', 'inservible', 'sin uso', 'averiado', 'grave', 'importante'],
-  MEDIUM: ['falla', 'problema', 'error', 'mal estado', 'desgaste', 'ruido', 'lento', 'intermitente'],
-  LOW: ['mantenimiento', 'revisión', 'ajuste', 'calibración', 'cosmético', 'estético', 'menor', 'leve'],
+  CRITICAL: ['emergencia', 'incendio', 'corto circuito', 'humo', 'fuego', 'descarga', 'accidente', 'lesión', 'herido', 'riesgo', 'chispa', 'quemado'],
+  HIGH: ['urgente', 'no funciona', 'no enciende', 'no prende', 'no carga', 'no da imagen', 'no da señal', 'no conecta', 'sin señal', 'sin conexión', 'sin conexion', 'roto', 'rota', 'dañado', 'dañada', 'inservible', 'sin uso', 'averiado', 'grave', 'importante', 'fundido', 'apagado'],
+  MEDIUM: ['falla', 'problema', 'error', 'mal estado', 'desgaste', 'ruido', 'lento', 'intermitente', 'parpadea', 'borroso', 'se desconecta', 'se apaga'],
+  LOW: ['mantenimiento', 'revisión', 'ajuste', 'calibración', 'cosmético', 'cosmetico', 'estético', 'estetico', 'menor', 'leve'],
 };
 
 @Injectable()

@@ -2,60 +2,143 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --font-sans: 'Manrope', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-in-from-top {
+  from { transform: translateY(-8px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+@keyframes shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
 @layer base {
-  @keyframes fade-in {
-    from { opacity: 0; }
-    to { opacity: 1; }
+  * {
+    box-sizing: border-box;
+    border-color: theme('colors.border');
   }
-  @keyframes fade-out {
-    from { opacity: 1; }
-    to { opacity: 0; }
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
   }
-  @keyframes slide-in-from-right {
-    from { transform: translateX(100%); }
-    to { transform: translateX(0); }
+  body {
+    font-family: var(--font-sans);
+    background-color: theme('colors.ink.950');
+    color: theme('colors.fg.DEFAULT');
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
   }
-  @keyframes slide-out-to-right {
-    from { transform: translateX(0); }
-    to { transform: translateX(100%); }
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+    text-wrap: balance;
   }
-  @keyframes zoom-in-95 {
-    from { transform: scale(0.95); opacity: 0; }
-    to { transform: scale(1); opacity: 1; }
+  ::selection {
+    background: rgba(255, 107, 44, 0.32);
+    color: #FFF7F2;
   }
-  @keyframes zoom-out-95 {
-    from { transform: scale(1); opacity: 1; }
-    to { transform: scale(0.95); opacity: 0; }
+  input, textarea, select {
+    font-family: inherit;
   }
-  @keyframes spin {
-    to { transform: rotate(360deg); }
+  button, a, [role='button'] {
+    touch-action: manipulation;
   }
-  @keyframes pulse {
-    0%, 100% { opacity: 1; }
-    50% { opacity: 0.5; }
+  :focus-visible {
+    outline: 2px solid theme('colors.signal.DEFAULT');
+    outline-offset: 2px;
   }
-  @keyframes slide-in-from-top {
-    from { transform: translateY(-10px); opacity: 0; }
-    to { transform: translateY(0); opacity: 1; }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
-* { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
-body {
-  font-family: Inter, system-ui, -apple-system, sans-serif;
-  background: #f7f4f0;
-  color: #1c1917;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-  min-height: 100vh;
+@layer components {
+  .surface {
+    @apply rounded-2xl border border-border bg-card;
+  }
+  .surface-raised {
+    @apply rounded-xl border border-border bg-raised;
+  }
+  .mono-label {
+    @apply font-mono text-[10px] uppercase tracking-[0.16em] text-fg-faint;
+  }
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/70 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950;
+  }
+  .btn-press {
+    transition: transform 140ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
+  }
+  .btn-press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+  .field {
+    @apply h-11 w-full rounded-xl border border-border bg-ink-900 px-3.5 text-sm text-fg placeholder:text-fg-faint transition-colors duration-150 focus:border-signal/60 focus:outline-none focus:ring-2 focus:ring-signal/25 disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+  }
 }
 
-::selection {
-  background: rgba(217, 119, 6, 0.25);
-  color: #1c1917;
+/* Barrido geométrico del login (se desactiva con reduced-motion global) */
+.signal-sweep {
+  background: conic-gradient(from 0deg, rgba(255, 107, 44, 0.32), rgba(255, 107, 44, 0) 78deg, transparent 360deg);
+  -webkit-mask-image: radial-gradient(circle, transparent 55%, black 57%);
+  mask-image: radial-gradient(circle, transparent 55%, black 57%);
+  animation: signal-sweep 6s linear infinite;
+}
+@keyframes signal-sweep {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
-::-webkit-scrollbar { width: 6px; height: 6px; }
-::-webkit-scrollbar-thumb { background: rgba(120, 113, 108, 0.25); border-radius: 999px; }
+/* Scrollbars */
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.13);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); background-clip: padding-box; }
 ::-webkit-scrollbar-track { background: transparent; }
+
+/* Impresión de QR: solo la tarjeta del aula */
+@media print {
+  html, body { background: #ffffff !important; color: #111111 !important; }
+  body { min-height: 0 !important; }
+  .print-hide { display: none !important; }
+  .print-card {
+    break-inside: avoid;
+    border-color: #d4d4d8 !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+  }
+  .print-card * { color: #111111 !important; }
+}

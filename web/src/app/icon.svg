@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="UniFix TI">
+  <rect width="64" height="64" rx="14" fill="#0B0F16"/>
+  <path d="M32 11l16 6v11c0 11.2-7.2 19-16 23.4C23.2 47 16 39.2 16 28V17l16-6z" fill="#FF6B2C"/>
+  <path d="M23.5 32.5l6 6 11.5-12" fill="none" stroke="#0B0F16" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

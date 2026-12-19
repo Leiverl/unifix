@@ -31,15 +31,15 @@ const icons: Record<ToastVariant, typeof CheckCircle2> = {
 }
 
 const styles: Record<ToastVariant, string> = {
-  success: 'border-emerald-200 bg-emerald-50',
-  error: 'border-rose-200 bg-rose-50',
-  info: 'border-warm-200 bg-warm-50',
+  success: 'border-ok/25 bg-ink-850',
+  error: 'border-danger/25 bg-ink-850',
+  info: 'border-signal/25 bg-ink-850',
 }
 
 const iconStyles: Record<ToastVariant, string> = {
-  success: 'text-emerald-600',
-  error: 'text-rose-600',
-  info: 'text-warm-600',
+  success: 'text-ok',
+  error: 'text-danger',
+  info: 'text-signal-300',
 }
 
 export function Toaster({ children }: { children: React.ReactNode }) {
@@ -56,7 +56,7 @@ export function Toaster({ children }: { children: React.ReactNode }) {
 
   return (
     <ToastContext.Provider value={{ toast: addToast }}>
-      <Toast.Provider>
+      <Toast.Provider swipeDirection="right" duration={4200}>
         {children}
         {toasts.map((item) => {
           const Icon = icons[item.variant]
@@ -66,24 +66,27 @@ export function Toaster({ children }: { children: React.ReactNode }) {
               open
               onOpenChange={(open) => { if (!open) removeToast(item.id) }}
               className={cn(
-                'flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-right-full data-[state=open]:slide-in-from-right-full',
+                'flex items-start gap-3 rounded-2xl border px-4 py-3.5 shadow-popover animate-fade-in',
                 styles[item.variant],
               )}
             >
-              <Icon className={cn('h-5 w-5 shrink-0 mt-0.5', iconStyles[item.variant])} />
-              <div className="flex-1 min-w-0">
-                <Toast.Title className="text-sm font-medium text-stone-800">{item.title}</Toast.Title>
+              <Icon className={cn('mt-0.5 h-[18px] w-[18px] shrink-0', iconStyles[item.variant])} aria-hidden="true" />
+              <div className="min-w-0 flex-1">
+                <Toast.Title className="text-sm font-semibold text-fg">{item.title}</Toast.Title>
                 {item.description && (
-                  <Toast.Description className="mt-0.5 text-sm text-stone-600">{item.description}</Toast.Description>
+                  <Toast.Description className="mt-0.5 text-[13px] leading-relaxed text-fg-muted">{item.description}</Toast.Description>
                 )}
               </div>
-              <Toast.Close className="shrink-0 rounded-md p-0.5 text-stone-400 hover:text-stone-700">
-                <X className="h-4 w-4" />
+              <Toast.Close
+                aria-label="Cerrar notificación"
+                className="focus-ring -mr-1 rounded-lg p-1.5 text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+              >
+                <X className="h-4 w-4" aria-hidden="true" />
               </Toast.Close>
             </Toast.Root>
           )
         })}
-        <Toast.Viewport className="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 w-[min(380px,calc(100vw-2rem))] outline-none" />
+        <Toast.Viewport className="fixed bottom-4 right-4 z-[100] flex w-[min(380px,calc(100vw-2rem))] flex-col gap-2 outline-none" />
       </Toast.Provider>
     </ToastContext.Provider>
   )

@@ -149,21 +149,24 @@ export class ClassroomsService {
       used.add(key);
     }
 
-    return this.db.transaction(async (query) => {
+    const allowedAssetIds = new Set(existingAssets.map((asset) => asset.id));
+
+    await this.db.transaction(async (query) => {
       await query(
         `UPDATE "Classroom" SET "gridWidth" = $1, "gridHeight" = $2 WHERE id = $3`,
         [nextGridWidth, nextGridHeight, id],
       );
 
       for (const asset of data.assets || []) {
+        if (!allowedAssetIds.has(asset.id)) continue;
         await query(
-          `UPDATE "Asset" SET "posX" = $1, "posY" = $2 WHERE id = $3`,
-          [asset.posX, asset.posY, asset.id],
+          `UPDATE "Asset" SET "posX" = $1, "posY" = $2 WHERE id = $3 AND "classroomId" = $4`,
+          [asset.posX, asset.posY, asset.id, id],
         );
       }
-
-      return this.getMap(id);
     });
+
+    return this.getMap(id);
   }
 
   async remove(id: string) {

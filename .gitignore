@@ -25,3 +25,4 @@ AGENTS.md
 /.secrets/
 amplify.local.json
 /web/out/
+/.playwright-mcp/

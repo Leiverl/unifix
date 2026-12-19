@@ -29,7 +29,10 @@ export function RoleGuard({ route, roles, children }: RoleGuardProps) {
     return (
       <>
         <script dangerouslySetInnerHTML={{ __html: redirectScript }} />
-        <div className="rounded-3xl border border-white/10 bg-white/5 px-6 py-5 text-slate-300">Redirigiendo según permisos...</div>
+        <div className="surface flex items-center gap-3 px-5 py-4 text-sm text-fg-muted">
+          <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-signal border-t-transparent" aria-hidden="true" />
+          Verificando permisos…
+        </div>
       </>
     )
   }

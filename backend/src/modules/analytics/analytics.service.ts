@@ -9,7 +9,7 @@ export class AnalyticsService {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
-    const [counts, resolvedWithTimes] = await Promise.all([
+    const [counts, users, assets] = await Promise.all([
       this.db.queryOne(`
         SELECT
           COUNT(*)::int as "totalTickets",
@@ -42,8 +42,10 @@ export class AnalyticsService {
         }, 0) / resolvedTickets.length
       : 0;
 
-    const coverageRate = counts.totalAssets > 0
-      ? Math.round(((counts.totalAssets - counts.damagedAssets) / counts.totalAssets) * 100)
+    const totalAssets = assets?.totalAssets ?? 0;
+    const damagedAssets = assets?.damagedAssets ?? 0;
+    const coverageRate = totalAssets > 0
+      ? Math.round(((totalAssets - damagedAssets) / totalAssets) * 100)
       : 100;
 
     return {
@@ -52,9 +54,9 @@ export class AnalyticsService {
       inProgressTickets: counts.inProgressTickets,
       resolvedTickets: counts.resolvedTickets,
       closedTickets: counts.closedTickets,
-      totalUsers: counts.totalUsers,
-      totalAssets: counts.totalAssets,
-      damagedAssets: counts.damagedAssets,
+      totalUsers: users?.totalUsers ?? 0,
+      totalAssets,
+      damagedAssets,
       activeTickets,
       resolvedToday: counts.resolvedToday,
       urgentPending: counts.criticalOpen,
