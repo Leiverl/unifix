@@ -20,13 +20,13 @@ export default function DashboardError({ error, reset }: { error: Error; reset: 
         <button
           type="button"
           onClick={reset}
-          className="btn-press focus-ring inline-flex h-10 items-center gap-2 rounded-xl bg-signal px-4 text-sm font-semibold text-ink-950 hover:bg-signal-400"
+          className="btn-press focus-ring inline-flex h-10 items-center gap-2 rounded-xl bg-signal px-4 text-sm font-semibold text-on-signal hover:bg-signal-400"
         >
           <RefreshCw className="h-4 w-4" aria-hidden="true" /> Intentar de nuevo
         </button>
         <Link
           href="/"
-          className="focus-ring inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium text-fg-soft transition-colors hover:border-white/20 hover:bg-white/[0.04]"
+          className="focus-ring inline-flex h-10 items-center rounded-xl border border-border px-4 text-sm font-medium text-fg-soft transition-colors hover:border-fg-faint/40 hover:bg-hover"
         >
           Ir al inicio
         </Link>

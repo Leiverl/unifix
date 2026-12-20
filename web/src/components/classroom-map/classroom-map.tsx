@@ -24,7 +24,7 @@ interface ClassroomMapProps {
 }
 
 const statusStyles: Record<Asset['status'], string> = {
-  OK: 'border-white/[0.08] bg-card text-fg-soft hover:border-ok/45 hover:bg-ok/[0.04]',
+  OK: 'border-subtle bg-card text-fg-soft hover:border-ok/45 hover:bg-ok/[0.04]',
   DAMAGED: 'border-danger/30 bg-card text-fg-soft hover:border-danger/55 hover:bg-danger/[0.06]',
   MAINTENANCE: 'border-warn/25 bg-card text-fg-soft hover:border-warn/50 hover:bg-warn/[0.05]',
 }
@@ -95,9 +95,9 @@ export function ClassroomMap({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-white/[0.07] bg-ink-900/60 p-3 sm:p-4">
+      <div className="rounded-2xl border border-subtle bg-ink-900/60 p-3 sm:p-4">
         {/* Franja docente */}
-        <div className="rounded-xl border border-dashed border-white/[0.12] bg-white/[0.025] px-3.5 py-3">
+        <div className="rounded-xl border border-dashed border-border bg-subtle/60 px-3.5 py-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex items-center gap-2.5">
               <Presentation className="h-4 w-4 text-signal-300" aria-hidden="true" />
@@ -133,8 +133,8 @@ export function ClassroomMap({
                 })
               ) : (
                 <>
-                  <span className="rounded-lg border border-dashed border-white/[0.1] px-2.5 py-1.5 text-[11px] text-fg-faint">Pizarra / proyección</span>
-                  <span className="rounded-lg border border-dashed border-white/[0.1] px-2.5 py-1.5 text-[11px] text-fg-faint">Puesto docente</span>
+                  <span className="rounded-lg border border-dashed border-border px-2.5 py-1.5 text-[11px] text-fg-faint">Pizarra / proyección</span>
+                  <span className="rounded-lg border border-dashed border-border px-2.5 py-1.5 text-[11px] text-fg-faint">Puesto docente</span>
                 </>
               )}
             </div>
@@ -142,7 +142,7 @@ export function ClassroomMap({
         </div>
 
         {/* Malla de activos */}
-        <div className="mt-3 overflow-x-auto rounded-xl border border-white/[0.06] bg-ink-950/60 p-3 scroll-thin">
+        <div className="mt-3 overflow-x-auto rounded-xl border border-subtle bg-ink-950/60 p-3 scroll-thin">
           <div className="grid gap-2" style={{ gridTemplateColumns: template }}>
             {Array.from({ length: rowCount * columnCount }).map((_, index) => {
               const x = (index % columnCount) + 1
@@ -159,7 +159,7 @@ export function ClassroomMap({
                       style={{ gridColumn }}
                       onClick={() => onEmptySelect?.(x, y)}
                       aria-label={`Mover activo a columna ${x}, fila ${y}`}
-                      className="focus-ring flex h-[74px] items-center justify-center rounded-xl border border-dashed border-white/[0.12] bg-white/[0.015] px-2 text-center text-[10px] font-medium text-fg-faint transition-colors hover:border-signal/40 hover:bg-signal/[0.05] hover:text-signal-300"
+                      className="focus-ring flex h-[74px] items-center justify-center rounded-xl border border-dashed border-border bg-subtle/60 px-2 text-center text-[10px] font-medium text-fg-faint transition-colors hover:border-signal/40 hover:bg-signal/[0.05] hover:text-signal-300"
                     >
                       Mover aquí
                     </button>
@@ -169,7 +169,7 @@ export function ClassroomMap({
                   <div
                     key={`empty-${x}-${y}`}
                     style={{ gridColumn }}
-                    className="h-[74px] rounded-xl border border-dashed border-white/[0.04]"
+                    className="h-[74px] rounded-xl border border-dashed border-subtle"
                     aria-hidden="true"
                   />
                 )
@@ -218,7 +218,7 @@ export function ClassroomMap({
               Modo edición
             </span>
           )}
-          <span className="rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-0.5 font-mono text-[10px] text-fg-faint tabular">
+          <span className="rounded-full border border-border bg-subtle/60 px-2.5 py-0.5 font-mono text-[10px] text-fg-faint tabular">
             {gridWidth} × {gridHeight}
           </span>
         </div>

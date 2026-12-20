@@ -98,7 +98,7 @@ const TicketCard = memo(function TicketCard({
         'focus-ring group block w-full rounded-xl border bg-card p-4 text-left transition-[border-color,background-color,box-shadow,transform] duration-200 ease-out-expo',
         selected
           ? 'border-signal/50 ring-2 ring-signal/60 ring-offset-2 ring-offset-ink-950'
-          : 'border-white/[0.07] hover:-translate-y-0.5 hover:border-white/15 hover:bg-raised',
+          : 'border-subtle hover:-translate-y-0.5 hover:border-fg-faint/40 hover:bg-raised',
         dragging && 'opacity-45',
         canDrag && 'cursor-grab active:cursor-grabbing',
       )}
@@ -136,7 +136,7 @@ const TicketCard = memo(function TicketCard({
       ) : null}
 
       {ticket.assignedTo?.name ? (
-        <div className="mt-3 flex items-center gap-1.5 border-t border-white/[0.06] pt-2.5 text-[11px] text-fg-soft">
+        <div className="mt-3 flex items-center gap-1.5 border-t border-subtle pt-2.5 text-[11px] text-fg-soft">
           <UserRound className="h-3 w-3 shrink-0 text-fg-faint" aria-hidden="true" />
           <span className="truncate">{ticket.assignedTo.name}</span>
         </div>
@@ -150,7 +150,7 @@ function Spinner({ dark = true }: { dark?: boolean }) {
     <span
       className={cn(
         'h-4 w-4 animate-spin-slow rounded-full border-2',
-        dark ? 'border-ink-950/25 border-t-ink-950' : 'border-white/20 border-t-fg',
+        dark ? 'border-on-signal/25 border-t-on-signal' : 'border-border border-t-fg',
       )}
       aria-hidden="true"
     />
@@ -174,6 +174,7 @@ export default function TicketsPage() {
 
   const detailRef = useRef<HTMLElement>(null)
   const mobileInitialized = useRef(false)
+  const savedScrollY = useRef(0)
   const reduceMotion = useReducedMotion()
 
   const session = getSessionUser()
@@ -240,6 +241,9 @@ export default function TicketsPage() {
 
   const handleSelect = useCallback(
     (ticket: Ticket) => {
+      if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1279px)').matches) {
+        savedScrollY.current = window.scrollY
+      }
       setSelectedTicket(ticket)
       if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1279px)').matches) {
         window.requestAnimationFrame(() => {
@@ -252,6 +256,15 @@ export default function TicketsPage() {
     },
     [reduceMotion],
   )
+
+  const handleCloseDetail = useCallback(() => {
+    setSelectedTicket(null)
+    if (typeof window !== 'undefined' && window.matchMedia('(max-width: 1279px)').matches) {
+      window.setTimeout(() => {
+        window.scrollTo({ top: savedScrollY.current, behavior: reduceMotion ? 'auto' : 'smooth' })
+      }, 60)
+    }
+  }, [reduceMotion])
 
   async function handleRefresh() {
     setRefreshing(true)
@@ -438,7 +451,7 @@ export default function TicketsPage() {
                 type="button"
                 onClick={() => handleSearch('')}
                 aria-label="Limpiar búsqueda"
-                className="focus-ring absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+                className="focus-ring absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-hover hover:text-fg"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </button>
@@ -476,7 +489,7 @@ export default function TicketsPage() {
         {/* Colapso móvil: pestañas por etapa (en escritorio se muestran las 4 columnas) */}
         {!loading && (
           <div
-            className="flex gap-2 overflow-x-auto pb-1 scroll-thin md:hidden"
+            className="grid grid-cols-2 gap-2 md:hidden"
             role="group"
             aria-label="Etapas del incidente"
           >
@@ -490,15 +503,15 @@ export default function TicketsPage() {
                   aria-pressed={active}
                   onClick={() => setMobileStatus(column.key)}
                   className={cn(
-                    'focus-ring btn-press inline-flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                    'focus-ring btn-press inline-flex min-h-10 w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium transition-colors',
                     active
                       ? 'border-signal/40 bg-signal/10 text-signal-300'
-                      : 'border-white/[0.07] bg-card text-fg-muted hover:border-white/15 hover:text-fg',
+                      : 'border-subtle bg-card text-fg-muted hover:border-fg-faint/40 hover:text-fg',
                   )}
                 >
-                  <span className={cn('h-1.5 w-1.5 rounded-full', column.dot)} aria-hidden="true" />
-                  {column.title}
-                  <span className="font-mono text-[10px] tabular opacity-80">{count}</span>
+                  <span className={cn('h-1.5 w-1.5 shrink-0 rounded-full', column.dot)} aria-hidden="true" />
+                  <span className="truncate">{column.title}</span>
+                  <span className="ml-auto shrink-0 font-mono text-[10px] tabular">{count}</span>
                 </button>
               )
             })}
@@ -572,7 +585,7 @@ export default function TicketsPage() {
             </div>
           ) : tickets.length === 0 ? (
             <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-4 py-14 text-center">
-              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.07] bg-ink-800 text-fg-faint">
+              <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-subtle bg-ink-800 text-fg-faint">
                 <TicketIcon className="h-5 w-5" aria-hidden="true" />
               </span>
               <p className="mt-3 text-sm font-medium text-fg-soft">
@@ -648,7 +661,7 @@ export default function TicketsPage() {
                             <span className={cn('h-2 w-2 shrink-0 rounded-full', column.dot)} aria-hidden="true" />
                             <h2 className="truncate text-[13px] font-semibold text-fg-soft">{column.title}</h2>
                           </div>
-                          <span className="shrink-0 rounded-full border border-white/[0.07] bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] tabular text-fg-muted">
+                          <span className="shrink-0 rounded-full border border-subtle bg-hover px-2 py-0.5 font-mono text-[10px] tabular text-fg-muted">
                             {items.length}
                           </span>
                         </div>
@@ -667,7 +680,7 @@ export default function TicketsPage() {
                             />
                           ))}
                           {items.length === 0 && (
-                            <div className="rounded-xl border border-dashed border-white/[0.08] px-3 py-8 text-center text-xs text-fg-faint">
+                            <div className="rounded-xl border border-dashed border-subtle px-3 py-8 text-center text-xs text-fg-faint">
                               Sin incidentes en esta etapa
                             </div>
                           )}
@@ -696,9 +709,9 @@ export default function TicketsPage() {
               {selectedTicket && (
                 <button
                   type="button"
-                  onClick={() => setSelectedTicket(null)}
+                  onClick={handleCloseDetail}
                   aria-label="Cerrar detalle"
-                  className="focus-ring -mr-1 -mt-1 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+                  className="focus-ring -mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-hover hover:text-fg"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -751,7 +764,7 @@ export default function TicketsPage() {
                   </div>
 
                   <dl className="grid grid-cols-2 gap-2.5">
-                    <div className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-900/70 p-3">
+                    <div className="min-w-0 rounded-xl border border-subtle bg-ink-900/70 p-3">
                       <dt className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">
                         <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Responsable
@@ -760,7 +773,7 @@ export default function TicketsPage() {
                         {selectedTicket.assignedTo?.name || 'Sin asignar'}
                       </dd>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-900/70 p-3">
+                    <div className="min-w-0 rounded-xl border border-subtle bg-ink-900/70 p-3">
                       <dt className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">
                         <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Aula
@@ -769,7 +782,7 @@ export default function TicketsPage() {
                         {selectedTicket.classroom?.name || 'Sin aula'}
                       </dd>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-900/70 p-3">
+                    <div className="min-w-0 rounded-xl border border-subtle bg-ink-900/70 p-3">
                       <dt className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">
                         <Wrench className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Activo
@@ -778,7 +791,7 @@ export default function TicketsPage() {
                         {selectedTicket.asset?.label || 'Sin activo'}
                       </dd>
                     </div>
-                    <div className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-900/70 p-3">
+                    <div className="min-w-0 rounded-xl border border-subtle bg-ink-900/70 p-3">
                       <dt className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">
                         <Clock3 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         Registrado
@@ -790,7 +803,7 @@ export default function TicketsPage() {
                   </dl>
 
                   {session?.role === 'ADMIN' && (
-                    <div className="rounded-xl border border-white/[0.06] bg-ink-900/70 p-4">
+                    <div className="rounded-xl border border-subtle bg-ink-900/70 p-4">
                       <label
                         htmlFor="assign-technician"
                         className="block text-xs font-medium text-fg-soft"
@@ -855,7 +868,7 @@ export default function TicketsPage() {
                       )}
                       {selectedTicket.status === 'IN_PROGRESS' && (
                         <Button
-                          className="w-full bg-ok text-ink-950 hover:bg-ok/90"
+                          className="w-full bg-ok text-on-ok hover:bg-ok/90"
                           disabled={pendingAction !== null}
                           onClick={() => moveTicket(selectedTicket, 'RESOLVED')}
                         >
@@ -893,7 +906,7 @@ export default function TicketsPage() {
                         </Button>
                       )}
                       {selectedTicket.status === 'CLOSED' && (
-                        <p className="rounded-xl border border-white/[0.06] bg-ink-900/70 px-3 py-2.5 text-center text-xs text-fg-muted">
+                        <p className="rounded-xl border border-subtle bg-ink-900/70 px-3 py-2.5 text-center text-xs text-fg-muted">
                           Este incidente está cerrado y no admite más cambios.
                         </p>
                       )}
@@ -909,7 +922,7 @@ export default function TicketsPage() {
                 </motion.div>
               ) : (
                 <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-12 text-center">
-                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-white/[0.07] bg-ink-800 text-fg-faint">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-subtle bg-ink-800 text-fg-faint">
                     <TicketIcon className="h-4 w-4" aria-hidden="true" />
                   </span>
                   <p className="mt-3 text-sm font-medium text-fg-soft">Ningún incidente seleccionado</p>

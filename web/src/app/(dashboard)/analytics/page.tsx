@@ -308,7 +308,7 @@ export default function AnalyticsPage() {
                 <TrendChart data={state.trends} height={300} />
               )}
               {!state.loading && trendSummary && (
-                <p className="mt-4 border-t border-white/[0.06] pt-3 text-xs leading-relaxed text-fg-muted">
+                <p className="mt-4 border-t border-subtle pt-3 text-xs leading-relaxed text-fg-muted">
                   En el periodo se registraron{' '}
                   <strong className="font-semibold text-fg-soft tabular">{formatNumber(trendSummary.totalReported)}</strong>{' '}
                   {trendSummary.totalReported === 1 ? 'ticket' : 'tickets'} y se resolvieron{' '}

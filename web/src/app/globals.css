@@ -1,6 +1,130 @@
-@tailwind base;
+﻿@tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* ============================================================
+   Temas de fondo: Blanco (por defecto), Niebla y Grafito
+   ============================================================ */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --ink-950: 255 255 255;
+  --ink-900: 247 248 250;
+  --ink-850: 255 255 255;
+  --ink-800: 243 245 248;
+  --ink-700: 233 237 242;
+  --ink-600: 220 226 234;
+  --card: 255 255 255;
+  --raised: 243 245 248;
+  --border: 226 231 238;
+  --subtle: 237 241 246;
+  --hover: 242 245 249;
+  --fg: 15 23 42;
+  --fg-soft: 51 65 85;
+  --fg-muted: 82 95 114;
+  --fg-faint: 93 105 124;
+  --signal: 255 107 44;
+  --signal-300: 173 58 13;
+  --signal-400: 234 88 12;
+  --signal-600: 217 80 20;
+  --signal-700: 176 60 12;
+  --on-signal: 13 10 9;
+  --on-danger: 255 255 255;
+  --on-ok: 255 255 255;
+  --ok: 7 107 71;
+  --warn: 146 64 14;
+  --danger: 180 35 24;
+  --info: 29 78 216;
+  --chart-grid: rgba(15, 23, 42, 0.08);
+  --chart-tick: #6b7788;
+  --chart-report: #ea580c;
+  --chart-resolved: #0c8a5c;
+  --grid-dot: 15 23 42;
+  --grid-dot-alpha: 0.08;
+  --signal-glow-alpha: 0.1;
+  --shadow-popover: 0 24px 60px -18px rgba(15, 23, 42, 0.22), 0 0 0 1px rgba(15, 23, 42, 0.06);
+  --scrollbar-thumb: rgba(15, 23, 42, 0.18);
+}
+
+[data-theme='mist'] {
+  color-scheme: light;
+  --ink-950: 238 243 249;
+  --ink-900: 230 238 247;
+  --ink-850: 255 255 255;
+  --ink-800: 241 246 251;
+  --ink-700: 228 236 246;
+  --ink-600: 214 224 238;
+  --card: 255 255 255;
+  --raised: 241 246 251;
+  --border: 212 222 236;
+  --subtle: 228 236 246;
+  --hover: 233 240 249;
+  --fg: 14 27 46;
+  --fg-soft: 44 60 82;
+  --fg-muted: 76 94 118;
+  --fg-faint: 91 105 128;
+  --signal: 255 107 44;
+  --signal-300: 173 58 13;
+  --signal-400: 234 88 12;
+  --signal-600: 217 80 20;
+  --signal-700: 176 60 12;
+  --on-signal: 13 10 9;
+  --on-danger: 255 255 255;
+  --on-ok: 255 255 255;
+  --ok: 7 107 71;
+  --warn: 146 64 14;
+  --danger: 180 35 24;
+  --info: 29 78 216;
+  --chart-grid: rgba(14, 27, 46, 0.08);
+  --chart-tick: #64748b;
+  --chart-report: #ea580c;
+  --chart-resolved: #0a8054;
+  --grid-dot: 30 58 95;
+  --grid-dot-alpha: 0.08;
+  --signal-glow-alpha: 0.06;
+  --shadow-popover: 0 24px 60px -18px rgba(14, 27, 46, 0.24), 0 0 0 1px rgba(14, 27, 46, 0.06);
+  --scrollbar-thumb: rgba(14, 27, 46, 0.2);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --ink-950: 8 11 16;
+  --ink-900: 11 15 22;
+  --ink-850: 16 21 30;
+  --ink-800: 21 28 39;
+  --ink-700: 28 37 51;
+  --ink-600: 40 51 69;
+  --card: 16 21 30;
+  --raised: 21 28 39;
+  --border: 28 37 51;
+  --subtle: 33 43 59;
+  --hover: 28 38 53;
+  --fg: 243 246 250;
+  --fg-soft: 198 207 220;
+  --fg-muted: 154 167 185;
+  --fg-faint: 134 148 168;
+  --signal: 255 107 44;
+  --signal-300: 255 154 102;
+  --signal-400: 255 133 80;
+  --signal-600: 240 86 26;
+  --signal-700: 199 69 18;
+  --on-signal: 8 11 16;
+  --on-danger: 8 11 16;
+  --on-ok: 8 11 16;
+  --ok: 61 220 151;
+  --warn: 245 194 75;
+  --danger: 255 107 107;
+  --info: 110 168 255;
+  --chart-grid: rgba(255, 255, 255, 0.06);
+  --chart-tick: #77859a;
+  --chart-report: #ff6b2c;
+  --chart-resolved: #3ddc97;
+  --grid-dot: 255 255 255;
+  --grid-dot-alpha: 0.07;
+  --signal-glow-alpha: 0.12;
+  --shadow-popover: 0 24px 64px -16px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  --scrollbar-thumb: rgba(255, 255, 255, 0.14);
+}
 
 :root {
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -31,19 +155,19 @@
 @layer base {
   * {
     box-sizing: border-box;
-    border-color: theme('colors.border');
+    border-color: rgb(var(--border));
   }
   html {
-    color-scheme: dark;
     -webkit-tap-highlight-color: transparent;
   }
   body {
     font-family: var(--font-sans);
-    background-color: theme('colors.ink.950');
-    color: theme('colors.fg.DEFAULT');
+    background-color: rgb(var(--ink-950));
+    color: rgb(var(--fg));
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     min-height: 100vh;
+    transition: background-color 220ms ease, color 220ms ease;
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
@@ -51,8 +175,8 @@
     text-wrap: balance;
   }
   ::selection {
-    background: rgba(255, 107, 44, 0.32);
-    color: #FFF7F2;
+    background: rgb(var(--signal) / 0.28);
+    color: rgb(var(--fg));
   }
   input, textarea, select {
     font-family: inherit;
@@ -61,7 +185,7 @@
     touch-action: manipulation;
   }
   :focus-visible {
-    outline: 2px solid theme('colors.signal.DEFAULT');
+    outline: 2px solid rgb(var(--signal-300));
     outline-offset: 2px;
   }
   @media (prefers-reduced-motion: reduce) {
@@ -88,7 +212,7 @@
     font-variant-numeric: tabular-nums;
   }
   .focus-ring {
-    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal/70 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950;
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-signal-300 focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950;
   }
   .btn-press {
     transition: transform 140ms var(--ease-out), background-color 160ms ease, border-color 160ms ease, color 160ms ease, opacity 160ms ease;
@@ -97,17 +221,17 @@
     transform: scale(0.97);
   }
   .field {
-    @apply h-11 w-full rounded-xl border border-border bg-ink-900 px-3.5 text-sm text-fg placeholder:text-fg-faint transition-colors duration-150 focus:border-signal/60 focus:outline-none focus:ring-2 focus:ring-signal/25 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply h-11 w-full rounded-xl border border-border bg-ink-900 px-3.5 text-sm text-fg placeholder:text-fg-faint transition-colors duration-150 focus:border-signal-300 focus:outline-none focus:ring-2 focus:ring-signal-300/80 disabled:cursor-not-allowed disabled:opacity-50;
   }
   .scroll-thin {
     scrollbar-width: thin;
-    scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
   }
 }
 
-/* Barrido geométrico del login (se desactiva con reduced-motion global) */
+/* Barrido geomÃ©trico del login (se desactiva con reduced-motion global) */
 .signal-sweep {
-  background: conic-gradient(from 0deg, rgba(255, 107, 44, 0.32), rgba(255, 107, 44, 0) 78deg, transparent 360deg);
+  background: conic-gradient(from 0deg, rgb(var(--signal) / 0.34), rgb(var(--signal) / 0) 78deg, transparent 360deg);
   -webkit-mask-image: radial-gradient(circle, transparent 55%, black 57%);
   mask-image: radial-gradient(circle, transparent 55%, black 57%);
   animation: signal-sweep 6s linear infinite;
@@ -120,15 +244,15 @@
 /* Scrollbars */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.13);
+  background: var(--scrollbar-thumb);
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
-::-webkit-scrollbar-thumb:hover { background: rgba(255, 255, 255, 0.22); background-clip: padding-box; }
+::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb); background-clip: padding-box; filter: brightness(0.9); }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* Impresión de QR: solo la tarjeta del aula */
+/* ImpresiÃ³n de QR: solo la tarjeta del aula */
 @media print {
   html, body { background: #ffffff !important; color: #111111 !important; }
   body { min-height: 0 !important; }
@@ -142,3 +266,5 @@
   }
   .print-card * { color: #111111 !important; }
 }
+
+

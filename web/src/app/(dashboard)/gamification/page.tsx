@@ -53,8 +53,8 @@ const podiumStyles = [
   {
     label: '2.º',
     card: 'border-border',
-    avatar: 'border-white/15 bg-white/[0.06] text-fg-soft',
-    badge: 'border-white/15 bg-white/[0.06] text-fg-soft',
+    avatar: 'border-border bg-hover text-fg-soft',
+    badge: 'border-border bg-hover text-fg-soft',
     points: 'text-fg',
   },
   {
@@ -325,7 +325,7 @@ export default function GamificationPage() {
                     { label: 'Resueltos', value: formatNumber(myStats.resolvedCount) },
                     { label: 'Insignias', value: formatNumber(parseBadges(myStats.badges).length) },
                   ].map((item) => (
-                    <div key={item.label} className="min-w-0 rounded-xl border border-white/[0.06] bg-ink-900/70 px-3 py-2.5">
+                    <div key={item.label} className="min-w-0 rounded-xl border border-subtle bg-ink-900/70 px-3 py-2.5">
                       <dt className="truncate text-[11px] text-fg-faint">{item.label}</dt>
                       <dd
                         className={cn(

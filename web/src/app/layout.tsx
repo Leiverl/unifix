@@ -7,6 +7,8 @@ const sans = Manrope({ subsets: ['latin'], variable: '--font-sans', display: 'sw
 const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
 const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' })
 
+const themeScript = `(function(){try{var t=localStorage.getItem('unifix-theme');if(t!=='light'&&t!=='mist'&&t!=='dark'){t='light';}document.documentElement.dataset.theme=t;var c={light:'#ffffff',mist:'#eef3f9',dark:'#080b10'}[t];if(c){var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',c);}}}catch(e){document.documentElement.dataset.theme='light';}})();`
+
 export const metadata: Metadata = {
   title: {
     default: 'UniFix TI — Gestión de incidentes FIC UTMACH',
@@ -16,14 +18,15 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#080B10',
-  colorScheme: 'dark',
+  themeColor: '#ffffff',
+  colorScheme: 'light dark',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${sans.variable} ${display.variable} ${mono.variable} dark`}>
+    <html lang="es" data-theme="light" suppressHydrationWarning className={`${sans.variable} ${display.variable} ${mono.variable}`}>
       <body className="bg-ink-950 font-sans text-fg antialiased">
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
         <Toaster>{children}</Toaster>
       </body>
     </html>

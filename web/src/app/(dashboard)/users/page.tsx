@@ -117,7 +117,7 @@ function StatusBadge({ active }: { active: boolean }) {
       className={
         active
           ? 'border-ok/30 bg-ok/10 text-ok'
-          : 'border-white/10 bg-white/5 text-fg-muted'
+          : 'border-border bg-hover text-fg-muted'
       }
     >
       <span
@@ -286,7 +286,7 @@ export default function UsersPage() {
 
             {/* Directorio */}
             <Card className="min-w-0">
-              <CardHeader className="gap-4 border-b border-white/[0.06] pb-5">
+              <CardHeader className="gap-4 border-b border-subtle pb-5">
                 <div>
                   <CardTitle>Directorio de usuarios</CardTitle>
                   <CardDescription>Consulta y filtra las cuentas registradas. Esta vista es de solo lectura.</CardDescription>
@@ -317,7 +317,7 @@ export default function UsersPage() {
                           type="button"
                           onClick={() => setQuery('')}
                           aria-label="Limpiar búsqueda"
-                          className="focus-ring absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+                          className="focus-ring absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-hover hover:text-fg"
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -340,11 +340,11 @@ export default function UsersPage() {
                               'focus-ring btn-press inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-medium transition-colors',
                               active
                                 ? 'border-signal/40 bg-signal/10 text-signal-300'
-                                : 'border-border bg-ink-900 text-fg-muted hover:border-white/15 hover:text-fg',
+                                : 'border-border bg-ink-900 text-fg-muted hover:border-fg-faint/40 hover:text-fg',
                             )}
                           >
                             {filter.label}
-                            <span className={cn('font-mono text-[10px] tabular', active ? 'text-signal-300/80' : 'text-fg-faint')}>
+                            <span className={cn('font-mono text-[10px] tabular', active ? 'text-signal-300' : 'text-fg-faint')}>
                               {roleCounts[filter.value]}
                             </span>
                           </button>
@@ -421,7 +421,7 @@ export default function UsersPage() {
                                 </div>
                               </div>
                             </div>
-                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.06] pt-3 text-xs text-fg-muted">
+                            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-subtle pt-3 text-xs text-fg-muted">
                               <span className="font-mono tabular">
                                 Nivel {user.level} · {formatNumber(user.points)} pts
                               </span>

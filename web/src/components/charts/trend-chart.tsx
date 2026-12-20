@@ -24,14 +24,14 @@ function ChartTooltip({
 }) {
   if (!active || !payload?.length) return null
   return (
-    <div className="rounded-xl border border-white/10 bg-ink-850/95 px-3.5 py-2.5 shadow-popover backdrop-blur">
+    <div className="rounded-xl border border-border bg-ink-850/95 px-3.5 py-2.5 shadow-popover backdrop-blur">
       <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">{label}</p>
       <div className="mt-1.5 space-y-1">
         {payload.map((item) => (
           <div key={String(item.dataKey)} className="flex items-center gap-2 text-xs">
             <span
               className="h-2 w-2 rounded-full"
-              style={{ backgroundColor: item.dataKey === 'resolved' ? '#3DDC97' : '#FF6B2C' }}
+              style={{ backgroundColor: item.dataKey === 'resolved' ? 'var(--chart-resolved)' : 'var(--chart-report)' }}
               aria-hidden="true"
             />
             <span className="text-fg-muted">{item.dataKey === 'resolved' ? 'Resueltos' : 'Reportados'}</span>
@@ -52,7 +52,7 @@ export function TrendChart({ data, height = 280 }: TrendChartProps) {
 
   if (!series.length) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 py-14 text-center" style={{ minHeight: height }}>
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-14 text-center" style={{ minHeight: height }}>
         <p className="text-sm font-medium text-fg-soft">Sin actividad todavía</p>
         <p className="mt-1 text-xs text-fg-muted">Cuando se registren tickets aparecerán aquí.</p>
       </div>
@@ -73,18 +73,18 @@ export function TrendChart({ data, height = 280 }: TrendChartProps) {
         <AreaChart data={series} margin={{ top: 8, right: 14, left: -20, bottom: 0 }}>
           <defs>
             <linearGradient id="ticketsFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#FF6B2C" stopOpacity={0.28} />
-              <stop offset="100%" stopColor="#FF6B2C" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--chart-report)" stopOpacity={0.26} />
+              <stop offset="100%" stopColor="var(--chart-report)" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="resolvedFill" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#3DDC97" stopOpacity={0.2} />
-              <stop offset="100%" stopColor="#3DDC97" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--chart-resolved)" stopOpacity={0.18} />
+              <stop offset="100%" stopColor="var(--chart-resolved)" stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="rgba(255,255,255,0.06)" vertical={false} />
+          <CartesianGrid stroke="var(--chart-grid)" vertical={false} />
           <XAxis
             dataKey="name"
-            tick={{ fill: '#77859A', fontSize: 11, fontFamily: 'var(--font-mono)' }}
+            tick={{ fill: 'var(--chart-tick)', fontSize: 11, fontFamily: 'var(--font-mono)' }}
             axisLine={false}
             tickLine={false}
             tickMargin={10}
@@ -92,30 +92,30 @@ export function TrendChart({ data, height = 280 }: TrendChartProps) {
             interval={Math.max(0, Math.ceil(series.length / 8) - 1)}
           />
           <YAxis
-            tick={{ fill: '#77859A', fontSize: 11, fontFamily: 'var(--font-mono)' }}
+            tick={{ fill: 'var(--chart-tick)', fontSize: 11, fontFamily: 'var(--font-mono)' }}
             axisLine={false}
             tickLine={false}
             allowDecimals={false}
             width={36}
           />
-          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(255,255,255,0.12)', strokeWidth: 1 }} />
+          <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'var(--chart-grid)', strokeWidth: 1 }} />
           <Area
             type="monotone"
             dataKey="tickets"
-            stroke="#FF6B2C"
+            stroke="var(--chart-report)"
             strokeWidth={2}
             fill="url(#ticketsFill)"
             dot={false}
-            activeDot={{ r: 4, fill: '#FF6B2C', stroke: '#0B0F16', strokeWidth: 2 }}
+            activeDot={{ r: 4, fill: 'var(--chart-report)', stroke: 'var(--card)', strokeWidth: 2 }}
           />
           <Area
             type="monotone"
             dataKey="resolved"
-            stroke="#3DDC97"
+            stroke="var(--chart-resolved)"
             strokeWidth={2}
             fill="url(#resolvedFill)"
             dot={false}
-            activeDot={{ r: 4, fill: '#3DDC97', stroke: '#0B0F16', strokeWidth: 2 }}
+            activeDot={{ r: 4, fill: 'var(--chart-resolved)', stroke: 'var(--card)', strokeWidth: 2 }}
           />
         </AreaChart>
       </ResponsiveContainer>

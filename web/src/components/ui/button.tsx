@@ -7,11 +7,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-signal text-ink-950 hover:bg-signal-400',
-        destructive: 'bg-danger text-ink-950 hover:bg-[#ff8585]',
-        outline: 'border border-border bg-transparent text-fg-soft hover:border-white/20 hover:bg-white/[0.04] hover:text-fg',
-        secondary: 'border border-white/[0.06] bg-raised text-fg-soft hover:bg-ink-700 hover:text-fg',
-        ghost: 'text-fg-muted hover:bg-white/[0.05] hover:text-fg',
+        default: 'bg-signal text-on-signal hover:bg-signal-400',
+        destructive: 'bg-danger text-on-danger hover:bg-danger/90',
+        outline: 'border border-border bg-transparent text-fg-soft hover:border-fg-faint/40 hover:bg-hover hover:text-fg',
+        secondary: 'border border-subtle bg-raised text-fg-soft hover:bg-ink-700 hover:text-fg',
+        ghost: 'text-fg-muted hover:bg-hover hover:text-fg',
         link: 'rounded-md text-signal-300 underline-offset-4 hover:underline',
       },
       size: {

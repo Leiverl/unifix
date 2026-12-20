@@ -79,7 +79,7 @@ export function Toaster({ children }: { children: React.ReactNode }) {
               </div>
               <Toast.Close
                 aria-label="Cerrar notificación"
-                className="focus-ring -mr-1 rounded-lg p-1.5 text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+                className="focus-ring -mr-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-hover hover:text-fg"
               >
                 <X className="h-4 w-4" aria-hidden="true" />
               </Toast.Close>

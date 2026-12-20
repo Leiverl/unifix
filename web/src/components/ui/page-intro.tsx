@@ -33,7 +33,7 @@ interface IntroMetricProps {
 
 export function IntroMetric({ label, value, hint, className }: IntroMetricProps) {
   return (
-    <div className={cn('rounded-xl border border-white/[0.06] bg-ink-850/80 px-3.5 py-2.5', className)}>
+    <div className={cn('rounded-xl border border-subtle bg-ink-850/80 px-3.5 py-2.5', className)}>
       <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">{label}</p>
       <p className="mt-1 font-display text-xl font-semibold leading-none tracking-tight text-fg tabular">{value}</p>
       {hint ? <p className="mt-1 text-[11px] text-fg-faint">{hint}</p> : null}

@@ -247,7 +247,7 @@ export default function QrCodesPage() {
                   type="button"
                   onClick={() => setSearch('')}
                   aria-label="Limpiar búsqueda"
-                  className="focus-ring absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+                  className="focus-ring absolute right-1.5 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-hover hover:text-fg"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -264,7 +264,7 @@ export default function QrCodesPage() {
           </div>
 
           {buildingNames.length > 1 && (
-            <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar por edificio">
+            <div className="flex gap-2 overflow-x-auto pb-1 scroll-thin" role="group" aria-label="Filtrar por edificio">
               {[ALL_BUILDINGS, ...buildingNames].map((name) => {
                 const active = buildingFilter === name
                 return (
@@ -274,10 +274,10 @@ export default function QrCodesPage() {
                     aria-pressed={active}
                     onClick={() => setBuildingFilter(name)}
                     className={cn(
-                      'focus-ring btn-press rounded-full border px-3 py-1.5 text-xs font-medium transition-colors',
+                      'focus-ring btn-press min-h-9 shrink-0 rounded-full border px-3.5 py-2 text-xs font-medium transition-colors',
                       active
                         ? 'border-signal/40 bg-signal/10 text-signal-300'
-                        : 'border-white/[0.07] bg-card text-fg-muted hover:border-white/15 hover:text-fg',
+                        : 'border-subtle bg-card text-fg-muted hover:border-fg-faint/40 hover:text-fg',
                     )}
                   >
                     {name === ALL_BUILDINGS ? 'Todos los edificios' : name}
@@ -329,7 +329,7 @@ export default function QrCodesPage() {
           </div>
         ) : classrooms.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-4 py-14 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.07] bg-ink-800 text-fg-faint">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-subtle bg-ink-800 text-fg-faint">
               <QrCode className="h-5 w-5" aria-hidden="true" />
             </span>
             <p className="mt-3 text-sm font-medium text-fg-soft">Aún no hay espacios registrados</p>
@@ -342,7 +342,7 @@ export default function QrCodesPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border bg-card px-4 py-14 text-center">
-            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/[0.07] bg-ink-800 text-fg-faint">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-subtle bg-ink-800 text-fg-faint">
               <Search className="h-5 w-5" aria-hidden="true" />
             </span>
             <p className="mt-3 text-sm font-medium text-fg-soft">
@@ -391,7 +391,7 @@ export default function QrCodesPage() {
 
                     <div className="mt-4 flex flex-1 items-center justify-center">
                       {qr?.status === 'ready' ? (
-                        <div className="w-full max-w-[208px] rounded-xl bg-white p-3">
+                        <div className="w-full max-w-[208px] rounded-xl border border-border bg-white p-3 print:border-neutral-300">
                           <img
                             src={qr.url}
                             alt={`Código QR de ${classroom.name}`}
@@ -421,7 +421,7 @@ export default function QrCodesPage() {
                         <div
                           role="status"
                           aria-label={`Generando QR de ${classroom.name}`}
-                          className="flex aspect-square w-full max-w-[208px] flex-col items-center justify-center gap-2 rounded-xl border border-white/[0.07] bg-ink-900/70 p-4 text-center"
+                          className="flex aspect-square w-full max-w-[208px] flex-col items-center justify-center gap-2 rounded-xl border border-subtle bg-ink-900/70 p-4 text-center"
                         >
                           <span
                             className="h-5 w-5 animate-spin-slow rounded-full border-2 border-signal/30 border-t-signal"
@@ -442,7 +442,7 @@ export default function QrCodesPage() {
                       >
                         {isDownloading ? (
                           <span
-                            className="h-3.5 w-3.5 animate-spin-slow rounded-full border-2 border-ink-950/25 border-t-ink-950"
+                            className="h-3.5 w-3.5 animate-spin-slow rounded-full border-2 border-on-signal/25 border-t-on-signal"
                             aria-hidden="true"
                           />
                         ) : wasDownloaded ? (

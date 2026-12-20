@@ -34,22 +34,22 @@ export function statusColor(status: string) {
     OPEN: 'border-signal/30 bg-signal/10 text-signal-300',
     IN_PROGRESS: 'border-info/30 bg-info/10 text-info',
     RESOLVED: 'border-ok/30 bg-ok/10 text-ok',
-    CLOSED: 'border-white/10 bg-white/5 text-fg-muted',
+    CLOSED: 'border-border bg-hover text-fg-muted',
     OK: 'border-ok/30 bg-ok/10 text-ok',
     DAMAGED: 'border-danger/30 bg-danger/10 text-danger',
     MAINTENANCE: 'border-warn/30 bg-warn/10 text-warn',
   }
-  return colors[status] || 'border-white/10 bg-white/5 text-fg-muted'
+  return colors[status] || 'border-border bg-hover text-fg-muted'
 }
 
 export function priorityColor(priority: string) {
   const colors: Record<string, string> = {
-    LOW: 'border-white/10 bg-white/5 text-fg-muted',
+    LOW: 'border-border bg-hover text-fg-muted',
     MEDIUM: 'border-warn/30 bg-warn/10 text-warn',
     HIGH: 'border-signal/35 bg-signal/10 text-signal-300',
     CRITICAL: 'border-danger/35 bg-danger/10 text-danger',
   }
-  return colors[priority] || 'border-white/10 bg-white/5 text-fg-muted'
+  return colors[priority] || 'border-border bg-hover text-fg-muted'
 }
 
 export function roleColor(role: string) {
@@ -58,7 +58,7 @@ export function roleColor(role: string) {
     TECHNICIAN: 'border-info/30 bg-info/10 text-info',
     STUDENT: 'border-ok/30 bg-ok/10 text-ok',
   }
-  return colors[role] || 'border-white/10 bg-white/5 text-fg-muted'
+  return colors[role] || 'border-border bg-hover text-fg-muted'
 }
 
 export function statusLabel(status: string) {

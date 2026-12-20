@@ -31,7 +31,7 @@ export function ConfirmDialog({
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-black/65 backdrop-blur-[2px] animate-fade-in" />
-        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(440px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-white/10 bg-ink-850 p-6 shadow-popover animate-slide-in-top">
+        <Dialog.Content className="fixed left-1/2 top-1/2 z-50 w-[min(440px,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2 rounded-2xl border border-border bg-ink-850 p-6 shadow-popover animate-slide-in-top">
           <div className="flex items-start gap-4">
             <div
               className={cn(
@@ -47,13 +47,13 @@ export function ConfirmDialog({
             </div>
             <Dialog.Close
               aria-label="Cerrar"
-              className="focus-ring -mr-1 -mt-1 rounded-lg p-1.5 text-fg-faint transition-colors hover:bg-white/5 hover:text-fg"
+              className="focus-ring -mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-fg-faint transition-colors hover:bg-hover hover:text-fg"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </Dialog.Close>
           </div>
           <div className="mt-6 flex justify-end gap-2">
-            <Dialog.Close className="btn-press focus-ring h-10 rounded-xl border border-border px-4 text-sm font-medium text-fg-soft hover:bg-white/[0.04]">
+            <Dialog.Close className="btn-press focus-ring h-10 rounded-xl border border-border px-4 text-sm font-medium text-fg-soft hover:bg-hover">
               {cancelLabel}
             </Dialog.Close>
             <button
@@ -61,11 +61,20 @@ export function ConfirmDialog({
               onClick={onConfirm}
               disabled={loading}
               className={cn(
-                'btn-press focus-ring flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold text-ink-950 disabled:opacity-50',
-                variant === 'danger' ? 'bg-danger hover:bg-[#ff8585]' : 'bg-signal hover:bg-signal-400',
+                'btn-press focus-ring flex h-10 items-center gap-2 rounded-xl px-4 text-sm font-semibold disabled:opacity-50',
+                variant === 'danger'
+                  ? 'bg-danger text-on-danger hover:bg-danger/90'
+                  : 'bg-signal text-on-signal hover:bg-signal-400',
               )}
             >
-              {loading && <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-ink-950/25 border-t-ink-950" />}
+              {loading && (
+                <span
+                  className={cn(
+                    'h-4 w-4 animate-spin-slow rounded-full border-2',
+                    variant === 'danger' ? 'border-on-danger/25 border-t-on-danger' : 'border-on-signal/25 border-t-on-signal',
+                  )}
+                />
+              )}
               {confirmLabel}
             </button>
           </div>

@@ -12,7 +12,7 @@ export function TopAssetsChart({ data }: TopAssetsChartProps) {
 
   if (!rows.length) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 py-10 text-center">
+      <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-10 text-center">
         <p className="text-sm font-medium text-fg-soft">Sin focos de desgaste</p>
         <p className="mt-1 text-xs text-fg-muted">Ningún activo concentra tickets por ahora.</p>
       </div>
@@ -35,7 +35,7 @@ export function TopAssetsChart({ data }: TopAssetsChartProps) {
             </span>
           </div>
           {row.classroom ? <p className="ml-6 mt-0.5 truncate text-[11px] text-fg-faint">{row.classroom}</p> : null}
-          <div className="ml-6 mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+          <div className="ml-6 mt-2 h-1.5 overflow-hidden rounded-full bg-hover">
             <div
               className="h-full rounded-full bg-gradient-to-r from-signal-700 to-signal transition-[width] duration-500 ease-out-expo"
               style={{ width: `${Math.max(8, Math.round((row.value / max) * 100))}%` }}

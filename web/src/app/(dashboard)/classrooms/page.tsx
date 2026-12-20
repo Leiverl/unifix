@@ -565,7 +565,7 @@ export default function ClassroomsPage() {
                           'focus-ring group w-full rounded-xl border px-3 py-2.5 text-left transition-colors duration-150',
                           active
                             ? 'border-signal/45 bg-signal/[0.08]'
-                            : 'border-transparent bg-transparent hover:border-white/[0.07] hover:bg-white/[0.03]',
+                            : 'border-transparent bg-transparent hover:border-subtle hover:bg-subtle/60',
                         )}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -720,6 +720,7 @@ export default function ClassroomsPage() {
                         <Button
                           size="sm"
                           variant={layoutMode ? 'default' : 'secondary'}
+                          aria-pressed={layoutMode}
                           onClick={() => setLayoutMode((current) => !current)}
                         >
                           {layoutMode ? <Lock className="h-3.5 w-3.5" aria-hidden="true" /> : <Pencil className="h-3.5 w-3.5" aria-hidden="true" />}
@@ -764,7 +765,7 @@ export default function ClassroomsPage() {
                   </button>
                 </div>
               ) : !selectedId ? (
-                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-4 py-14 text-center">
+                <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-14 text-center">
                   <p className="text-sm font-medium text-fg-soft">Sin espacios para mostrar</p>
                   <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
                     {canManageSpaces ? 'Crea un aula o laboratorio para empezar a registrar su inventario.' : 'Aún no hay aulas registradas.'}
@@ -794,7 +795,7 @@ export default function ClassroomsPage() {
                   />
 
                   {canManageSpaces && layoutMode && (
-                    <div className="mt-5 space-y-4 border-t border-white/[0.07] pt-5">
+                    <div className="mt-5 space-y-4 border-t border-subtle pt-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <p className="text-sm font-semibold text-fg">Edición de layout</p>
@@ -804,51 +805,51 @@ export default function ClassroomsPage() {
                       </div>
 
                       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-                        <div className="rounded-xl border border-white/[0.06] bg-ink-900/60 p-3.5">
+                        <div className="rounded-xl border border-subtle bg-ink-900/60 p-3.5">
                           <p className="text-xs font-medium text-fg-soft">Tamaño de la malla</p>
                           <div className="mt-3 grid grid-cols-2 gap-2">
                             <div className="flex items-center gap-1.5">
                               <span className="mr-auto font-mono text-[10px] text-fg-faint">Columnas</span>
-                              <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => resizeGrid(-1, 0)} disabled={savingLayout || !mapData || mapData.gridWidth <= 4} aria-label="Quitar columna">
+                              <Button size="icon" variant="secondary" className="h-9 w-9" onClick={() => resizeGrid(-1, 0)} disabled={savingLayout || !mapData || mapData.gridWidth <= 4} aria-label="Quitar columna">
                                 <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                               </Button>
-                              <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => resizeGrid(1, 0)} disabled={savingLayout || !mapData} aria-label="Agregar columna">
+                              <Button size="icon" variant="secondary" className="h-9 w-9" onClick={() => resizeGrid(1, 0)} disabled={savingLayout || !mapData} aria-label="Agregar columna">
                                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                               </Button>
                             </div>
                             <div className="flex items-center gap-1.5">
                               <span className="mr-auto font-mono text-[10px] text-fg-faint">Filas</span>
-                              <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => resizeGrid(0, -1)} disabled={savingLayout || !mapData || mapData.gridHeight <= 4} aria-label="Quitar fila">
+                              <Button size="icon" variant="secondary" className="h-9 w-9" onClick={() => resizeGrid(0, -1)} disabled={savingLayout || !mapData || mapData.gridHeight <= 4} aria-label="Quitar fila">
                                 <Minus className="h-3.5 w-3.5" aria-hidden="true" />
                               </Button>
-                              <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => resizeGrid(0, 1)} disabled={savingLayout || !mapData} aria-label="Agregar fila">
+                              <Button size="icon" variant="secondary" className="h-9 w-9" onClick={() => resizeGrid(0, 1)} disabled={savingLayout || !mapData} aria-label="Agregar fila">
                                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                               </Button>
                             </div>
                           </div>
                         </div>
 
-                        <div className="rounded-xl border border-white/[0.06] bg-ink-900/60 p-3.5">
+                        <div className="rounded-xl border border-subtle bg-ink-900/60 p-3.5">
                           <p className="text-center text-xs font-medium text-fg-soft">Mover activo</p>
                           <div className="mx-auto mt-2.5 grid w-fit grid-cols-3 gap-1.5">
                             <span />
-                            <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => nudgeSelectedAsset(0, -1)} disabled={savingLayout || !selectedAsset || selectedAsset.posY <= 0} aria-label="Mover arriba">
+                            <Button size="icon" variant="secondary" className="h-9 w-9" onClick={() => nudgeSelectedAsset(0, -1)} disabled={savingLayout || !selectedAsset || selectedAsset.posY <= 0} aria-label="Mover arriba">
                               <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
                             <span />
-                            <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => nudgeSelectedAsset(-1, 0)} disabled={savingLayout || !selectedAsset || selectedAsset.posX <= 1} aria-label="Mover izquierda">
+                            <Button size="icon" variant="secondary" className="h-9 w-9" onClick={() => nudgeSelectedAsset(-1, 0)} disabled={savingLayout || !selectedAsset || selectedAsset.posX <= 1} aria-label="Mover izquierda">
                               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
-                            <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => nudgeSelectedAsset(0, 1)} disabled={savingLayout || !selectedAsset || !mapData || selectedAsset.posY >= mapData.gridHeight} aria-label="Mover abajo">
+                            <Button size="icon" variant="secondary" className="h-9 w-9" onClick={() => nudgeSelectedAsset(0, 1)} disabled={savingLayout || !selectedAsset || !mapData || selectedAsset.posY >= mapData.gridHeight} aria-label="Mover abajo">
                               <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
-                            <Button size="icon" variant="secondary" className="h-8 w-8" onClick={() => nudgeSelectedAsset(1, 0)} disabled={savingLayout || !selectedAsset || !mapData || selectedAsset.posX >= mapData.gridWidth} aria-label="Mover derecha">
+                            <Button size="icon" variant="secondary" className="h-9 w-9" onClick={() => nudgeSelectedAsset(1, 0)} disabled={savingLayout || !selectedAsset || !mapData || selectedAsset.posX >= mapData.gridWidth} aria-label="Mover derecha">
                               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                             </Button>
                           </div>
                         </div>
 
-                        <div className="rounded-xl border border-white/[0.06] bg-ink-900/60 p-3.5">
+                        <div className="rounded-xl border border-subtle bg-ink-900/60 p-3.5">
                           <p className="text-xs font-medium text-fg-soft">Acciones</p>
                           <div className="mt-3 flex flex-col gap-2">
                             <Button size="sm" variant="secondary" onClick={autoArrangeLayout} disabled={savingLayout || !mapData}>
@@ -889,7 +890,7 @@ export default function ClassroomsPage() {
               <CardContent>
                 {selectedAsset ? (
                   <div className="space-y-4">
-                    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-white/[0.07] bg-ink-900/70 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-subtle bg-ink-900/70 p-4">
                       <div className="min-w-0">
                         <p className="truncate font-display text-lg font-semibold tracking-tight text-fg">{selectedAsset.label}</p>
                         <p className="mt-0.5 text-xs text-fg-muted">{assetTypeLabel(selectedAsset.type)}</p>
@@ -897,11 +898,11 @@ export default function ClassroomsPage() {
                       <Badge className={statusColor(selectedAsset.status)}>{statusLabel(selectedAsset.status)}</Badge>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
-                      <div className="rounded-xl border border-white/[0.06] bg-card px-3.5 py-3">
+                      <div className="rounded-xl border border-subtle bg-card px-3.5 py-3">
                         <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">Fila</p>
                         <p className="mt-1 font-display text-lg font-semibold text-fg">{selectedAsset.posY === 0 ? 'Frente docente' : selectedAsset.posY}</p>
                       </div>
-                      <div className="rounded-xl border border-white/[0.06] bg-card px-3.5 py-3">
+                      <div className="rounded-xl border border-subtle bg-card px-3.5 py-3">
                         <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">Columna</p>
                         <p className="mt-1 font-display text-lg font-semibold text-fg tabular">{selectedAsset.posX}</p>
                       </div>
@@ -911,7 +912,7 @@ export default function ClassroomsPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-10 text-center">
                     <p className="text-sm font-medium text-fg-soft">Ningún activo seleccionado</p>
                     <p className="mt-1 text-xs text-fg-muted">Toca un activo del mapa para ver su ficha.</p>
                   </div>
@@ -954,7 +955,7 @@ export default function ClassroomsPage() {
                           type="button"
                           onClick={() => suggestPriority(ticketForm.description)}
                           disabled={classifying || ticketForm.description.trim().length < 5}
-                          className="focus-ring inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 text-[11px] font-medium text-signal-300 transition-colors hover:bg-signal/10 disabled:opacity-40"
+                          className="focus-ring inline-flex min-h-8 items-center gap-1.5 rounded-lg px-2 py-1.5 text-[11px] font-medium text-signal-300 transition-colors hover:bg-signal/10 disabled:opacity-40"
                         >
                           <Sparkles className={cn('h-3 w-3', classifying && 'animate-pulse-soft')} aria-hidden="true" />
                           {classifying ? 'Analizando…' : 'Sugerir prioridad'}
@@ -973,7 +974,7 @@ export default function ClassroomsPage() {
                             key={symptom}
                             type="button"
                             onClick={() => applySymptom(symptom)}
-                            className="focus-ring btn-press rounded-full border border-white/10 bg-white/[0.03] px-2.5 py-1 text-[11px] text-fg-muted transition-colors hover:border-signal/30 hover:bg-signal/[0.07] hover:text-fg"
+                            className="focus-ring btn-press min-h-9 rounded-full border border-border bg-subtle/60 px-3 py-1.5 text-[11px] text-fg-muted transition-colors hover:border-signal/30 hover:bg-signal/[0.07] hover:text-fg"
                           >
                             {symptom}
                           </button>
@@ -1013,7 +1014,7 @@ export default function ClassroomsPage() {
                       onClick={createTicket}
                     >
                       {submittingTicket ? (
-                        <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-ink-950/25 border-t-ink-950" aria-hidden="true" />
+                        <span className="h-4 w-4 animate-spin-slow rounded-full border-2 border-on-signal/25 border-t-on-signal" aria-hidden="true" />
                       ) : (
                         <Ticket className="h-4 w-4" aria-hidden="true" />
                       )}
@@ -1024,7 +1025,7 @@ export default function ClassroomsPage() {
                     </p>
                   </div>
                 ) : (
-                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-white/10 px-4 py-10 text-center">
+                  <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-10 text-center">
                     <p className="text-sm font-medium text-fg-soft">Elige un activo</p>
                     <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
                       Selecciona un activo en el mapa para registrar una incidencia sobre él.

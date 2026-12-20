@@ -137,15 +137,16 @@ npm run lint       # ESLint
 
 ### Design System
 
-Tema oscuro "consola técnica": grafito profundo + acento naranja señal, datos en monoespaciada.
+"Consola técnica" con **fondo blanco por defecto** y fondos seleccionables por el usuario (Blanco, Niebla y Grafito) persistidos en `localStorage`. Acento único naranja señal y datos en monoespaciada; todos los tokens son variables CSS que cambian con `data-theme` en `<html>`.
 
-- **Base:** `#080B10` · **Card:** `#10151E` · **Raised:** `#151C27` · **Border:** `#1C2533`
-- **Acento único:** `signal` (`#FF6B2C`) · estados funcionales: `ok`, `warn`, `danger`, `info`
-- **Texto:** `fg` / `fg-soft` / `fg-muted` / `fg-faint`
+- **Tema Blanco (default):** base `#FFFFFF` · card `#FFFFFF` · raised `#F3F5F8` · border `#E2E7EE` · texto `#0F172A` / `#334155` / `#525F72` / `#677385`
+- **Tema Niebla:** base `#EEF3F9` con superficies blancas y bordes azul-gris
+- **Tema Grafito:** base `#080B10` · card `#10151E` · raised `#151C27` · border `#1C2533` · texto claro
+- **Acento único:** `signal` (`#FF6B2C`; texto de acento adaptado a `#C2410C` en fondos claros) · estados funcionales: `ok`, `warn`, `danger`, `info` adaptados por tema
 - **Tipografías (next/font):** Space Grotesk (display), Manrope (cuerpo), JetBrains Mono (datos)
 - **Radios:** cards `rounded-2xl`, controles `rounded-xl`, badges `rounded-full`
-- **Componentes:** Card, Badge, Button, Table, PageIntro, Input/Select/Textarea, Toaster, ConfirmDialog
-- **Charts:** Recharts dark con tooltip propio y leyenda
+- **Componentes:** Card, Badge, Button, Table, PageIntro, Input/Select/Textarea, Toaster, ConfirmDialog, **ThemeSwitcher**
+- **Charts:** Recharts con colores por variable CSS, tooltip propio y leyenda
 - **Detalle completo:** [`DESIGN.md`](DESIGN.md) · contexto de producto en [`PRODUCT.md`](PRODUCT.md)
 
 ### Rutas y Acceso por Rol

@@ -2,71 +2,56 @@
 
 ## Mundo visual
 
-**Consola técnica de precisión**: grafito profundo, acento naranja señal y datos en monoespaciada. El tema evoca instrumentos de ingeniería y mesas de control sin caer en plantillas "dashboard claro + tarjetas pastel". Es un producto operativo (modo Operate) con un momento de marca cuidado en el login.
+**Consola técnica de precisión**: tipografía Space Grotesk + Manrope, datos en JetBrains Mono, acento naranja señal y superficies limpias. El **fondo por defecto es blanco**; el usuario puede cambiar el fondo entre **Blanco**, **Niebla** (azul claro) y **Grafito** (oscuro) desde el selector del header o del login. La elección se guarda en `localStorage` (`unifix-theme`) y se aplica antes del primer pintado con un script inline en `layout.tsx`.
 
-## Tokens
+## Temas de fondo (`data-theme` en `<html>`)
 
-### Color
+| Token | Blanco (default) | Niebla | Grafito |
+|---|---|---|---|
+| `--ink-950` (base) | `255 255 255` | `238 243 249` | `8 11 16` |
+| `--ink-900` / `--card` | `247 248 250` / `255 255 255` | `230 238 247` / `255 255 255` | `11 15 22` / `16 21 30` |
+| `--raised` | `243 245 248` | `241 246 251` | `21 28 39` |
+| `--border` | `226 231 238` | `212 222 236` | `28 37 51` |
+| `--subtle` / `--hover` | `237 241 246` / `242 245 249` | `228 236 246` / `233 240 249` | `33 43 59` / `28 38 53` |
+| `--fg` | `15 23 42` | `14 27 46` | `243 246 250` |
+| `--fg-soft` | `51 65 85` | `44 60 82` | `198 207 220` |
+| `--fg-muted` | `82 95 114` | `76 94 118` | `154 167 185` |
+| `--fg-faint` | `103 115 133` | `100 116 139` | `119 133 154` |
+| `--signal` | `255 107 44` | `255 107 44` | `255 107 44` |
+| `--signal-300` (texto acento) | `194 65 12` | `194 65 12` | `255 154 102` |
+| `--on-signal` | `13 10 9` | `13 10 9` | `8 11 16` |
+| `--on-danger` / `--on-ok` | blanco | blanco | oscuro |
+| `--ok` / `--warn` / `--danger` / `--info` | oscuros (AA) | oscuros (AA) | luminosos |
 
-| Token | Valor | Uso |
-|---|---|---|
-| `ink-950` | `#080B10` | Fondo de la app |
-| `ink-900` | `#0B0F16` | Sidebar / paneles internos |
-| `ink-850` | `#10151E` | Popovers / superficies elevadas |
-| `card` | `#10151E` | Tarjetas (`bg-card`) |
-| `raised` | `#151C27` | Controles y elementos internos |
-| `border` | `#1C2533` | Bordes y divisores |
-| `fg` / `fg-soft` / `fg-muted` / `fg-faint` | `#F3F6FA` / `#C6CFDC` / `#9AA7B9` / `#77859A` | Jerarquía de texto |
-| `signal` | `#FF6B2C` | Único acento de marca (acciones, foco, selección) |
-| `ok` | `#3DDC97` | Operativo / resuelto / éxito |
-| `warn` | `#F5C24B` | Mantenimiento / prioridad media |
-| `danger` | `#FF6B6B` | Crítico / dañado / errores |
-| `info` | `#6EA8FF` | En progreso / información |
+Todos los colores de Tailwind se definen como `rgb(var(--token) / <alpha-value>)`, por lo que utilidades como `bg-card`, `text-fg-muted`, `border-subtle` o `bg-signal/10` se adaptan automáticamente. Reglas adicionales:
 
-Regla: los colores de estado son semánticos; no se usan como decoración ni para "pintar" tarjetas completas.
+- Superficies/estados translúcidos usan `border-subtle`, `bg-hover`, `bg-subtle`, nunca `white/xx`.
+- Texto sobre botones de acento/estado usa `text-on-signal`, `text-on-danger`, `text-on-ok` (nunca `text-white` fijo).
+- Los colores de gráficos (Recharts) se leen de variables CSS (`--chart-report`, `--chart-resolved`, `--chart-grid`, `--chart-tick`).
+- `ThemeSwitcher` (`web/src/components/theme-switcher.tsx`) expone 3 botones con `aria-pressed` y actualiza `data-theme`, `localStorage` y `<meta name="theme-color">`.
 
-### Tipografía (next/font, autohospedada en build)
+## Tipografía (next/font)
 
 - **Display:** `Space Grotesk` (`font-display`): titulares, nombres de marca, cifras KPI.
 - **Cuerpo/UI:** `Manrope` (`font-sans`, por defecto).
 - **Datos:** `JetBrains Mono` (`font-mono`): fechas, IDs, contadores, etiquetas de métricas; usar `.tabular`.
 - Escala: h1 26–32 px, títulos de card 16 px display semibold, cuerpo 13–15 px, etiquetas mono 10–11 px.
 
-### Forma y profundidad
+## Forma, profundidad y movimiento
 
-- Tarjetas `rounded-2xl` con borde de 1 px (`border-border`), sin sombra (elevación por borde, no doble declaración).
-- Controles/inputs/botones `rounded-xl`; pills/badges `rounded-full`.
-- Sombra solo en superficies flotantes (`shadow-popover`: popovers, diálogos, toasts).
+- Tarjetas `rounded-2xl` con borde de 1 px (`border-border`), sin sombra; controles/inputs/botones `rounded-xl`; pills/badges `rounded-full`.
+- Sombra solo en superficies flotantes (`shadow-popover` como variable CSS por tema).
 - Botones: `:active` escala `0.97` (`.btn-press`), foco visible anillo `signal` (`.focus-ring`).
-- Separación: grupos apretados dentro de tarjetas, aire generoso entre secciones (`space-y-6`, `gap-5`).
+- Movimiento: un momento autoral en login (barrido geométrico tipo radar) y transiciones de página/stagger sutiles; curva `cubic-bezier(0.23, 1, 0.32, 1)`, 160–260 ms; popovers desde `top right` con escala desde `0.97`; todo respeta `prefers-reduced-motion`.
+- Layout: sidebar fija de 248 px en `lg+`, header sticky de 60 px con título/fecha/selector de fondo/notificaciones/perfil; móvil con header compacto + drawer lateral. Contenido `max-w-[1280px]`.
+- Kanban responsivo (tabs por etapa en móvil, 2×2 en tablet, 4 columnas + detalle sticky en `xl+`); tablas con scroll horizontal y cards en móvil.
 
-### Componentes base (`web/src/components/ui`)
+## Componentes base (`web/src/components/ui`)
 
-- `Button` (default naranja con texto oscuro, outline, secondary, ghost, destructive, link), `Card`, `Badge`, `Input`/`Textarea`/`Select` (`.field`), `PageIntro` + `IntroMetric` (sin eyebrows), `Table` oscura, `Skeleton`, `ConfirmDialog`, `Toaster` (Radix), `RoleGuard`.
+`Button` (default naranja, outline, secondary, ghost, destructive, link), `Card`, `Badge`, `Input`/`Textarea`/`Select` (`.field`), `PageIntro` + `IntroMetric` (sin eyebrows), `Table`, `Skeleton`, `ConfirmDialog`, `Toaster` (Radix), `RoleGuard`, `ThemeSwitcher`.
 
-### Movimiento
+## Accesibilidad y contenido
 
-- Un solo momento autoral en login (barrido geométrico tipo radar) y transiciones de página/stagger sutiles en métricas.
-- Curva estándar `cubic-bezier(0.23, 1, 0.32, 1)`, 160–260 ms; drawer móvil `cubic-bezier(0.32, 0.72, 0, 1)`.
-- Popovers: origen `top right`, escala desde `0.97` (nunca desde 0).
-- Todo respeta `prefers-reduced-motion` (CSS global + `useReducedMotion`).
-
-### Layout
-
-- App shell: sidebar fija de 248 px en `lg+`, header sticky de 60 px con título de sección, fecha y acciones de usuario; en móvil header compacto + drawer lateral.
-- Contenido centrado `max-w-[1280px]`, padding 16–32 px.
-- Kanban responsivo (tabs por etapa en móvil, 2×2 en tablet, 4 columnas + detalle sticky en `xl+`).
-- Tablas con scroll horizontal `scroll-thin` y vista de tarjetas en móvil.
-
-### Accesibilidad
-
-- Contraste AA: texto principal/atenuado sobre superficies oscuras; acento naranja con texto oscuro.
-- Focus visible global (`:focus-visible` 2 px `signal`), skip-link, `aria-label` en botones de icono, `aria-pressed` en tarjetas seleccionadas, `aria-expanded` en disparadores, cierre con Escape en popovers y drawer, `role="alert"` en errores.
+- Contraste AA en los 3 temas; foco visible global; skip-link; `aria-label` en botones de icono; `aria-pressed` en selección/tema; `aria-expanded` en disparadores; cierre con Escape en popovers/drawer; `role="alert"` en errores.
 - Impresión: `@media print` oculta el chrome (`.print-hide`) y deja solo las tarjetas QR (`.print-card`) en blanco y negro.
-
-## Reglas de contenido
-
-- Español con tildes correctas; evitar anglicismos ("hotspot" → "foco", "engagement" → "participación").
-- Los controles nombran su acción ("Abrir ticket en este activo", "Guardar perfil").
-- No usar etiquetas eyebrow/kicker decorativas sobre títulos; la jerarquía la da el título.
-- No inventar métricas, predicciones ni reglas de gamificación.
+- Español con tildes correctas, sin anglicismos innecesarios; los controles nombran su acción; no inventar métricas ni reglas de gamificación.
