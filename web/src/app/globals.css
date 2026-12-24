@@ -1,4 +1,4 @@
-﻿@tailwind base;
+@tailwind base;
 @tailwind components;
 @tailwind utilities;
 
@@ -130,9 +130,9 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --font-sans: 'Manrope', system-ui, sans-serif;
-  --font-display: 'Space Grotesk', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-sans: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'Archivo', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
 
 @keyframes fade-in {
@@ -171,8 +171,11 @@
   }
   h1, h2, h3, h4 {
     font-family: var(--font-display);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.02em;
     text-wrap: balance;
+  }
+  .font-display {
+    letter-spacing: -0.02em;
   }
   ::selection {
     background: rgb(var(--signal) / 0.28);
@@ -229,16 +232,13 @@
   }
 }
 
-/* Barrido geomÃ©trico del login (se desactiva con reduced-motion global) */
-.signal-sweep {
-  background: conic-gradient(from 0deg, rgb(var(--signal) / 0.34), rgb(var(--signal) / 0) 78deg, transparent 360deg);
-  -webkit-mask-image: radial-gradient(circle, transparent 55%, black 57%);
-  mask-image: radial-gradient(circle, transparent 55%, black 57%);
-  animation: signal-sweep 6s linear infinite;
-}
-@keyframes signal-sweep {
-  from { transform: translate(-50%, -50%) rotate(0deg); }
-  to { transform: translate(-50%, -50%) rotate(360deg); }
+/* Retícula de plano técnico (login y mapa de aulas) */
+.blueprint {
+  background-image:
+    linear-gradient(rgb(var(--grid-dot) / 0.09) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--grid-dot) / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+  background-position: -1px -1px;
 }
 
 /* Scrollbars */
@@ -252,7 +252,7 @@
 ::-webkit-scrollbar-thumb:hover { background: var(--scrollbar-thumb); background-clip: padding-box; filter: brightness(0.9); }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* ImpresiÃ³n de QR: solo la tarjeta del aula */
+/* Impresión de QR: solo la tarjeta del aula */
 @media print {
   html, body { background: #ffffff !important; color: #111111 !important; }
   body { min-height: 0 !important; }

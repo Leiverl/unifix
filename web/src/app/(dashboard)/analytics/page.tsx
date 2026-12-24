@@ -2,17 +2,15 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { motion, useReducedMotion } from 'framer-motion'
-import { AlertTriangle, BarChart3, BrainCircuit, Clock3, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AlertTriangle, BrainCircuit, RefreshCw } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { PageIntro } from '@/components/ui/page-intro'
 import { RoleGuard } from '@/components/ui/role-guard'
-import { CardSkeleton, Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
+import { StatStrip } from '@/components/ui/stat-strip'
 import { api } from '@/lib/api'
 import { cn, formatTimeAgo } from '@/lib/utils'
-
-const easeOut = [0.23, 1, 0.32, 1] as const
 
 const TrendChart = dynamic(
   () => import('@/components/charts/trend-chart').then((m) => ({ default: m.TrendChart })),
@@ -84,53 +82,10 @@ function formatTrendDay(name: string) {
   return match ? `${match[2]}/${match[1]}` : name
 }
 
-function MetricCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone,
-  delay,
-  reduceMotion,
-}: {
-  label: string
-  value: string | number
-  hint: string
-  icon: typeof ShieldCheck
-  tone: 'signal' | 'ok' | 'info'
-  delay: number
-  reduceMotion: boolean | null
-}) {
-  const tones = {
-    signal: 'border-signal/25 bg-signal/10 text-signal-300',
-    ok: 'border-ok/25 bg-ok/10 text-ok',
-    info: 'border-info/25 bg-info/10 text-info',
-  }
-
-  return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.26, delay, ease: easeOut }}
-      className="min-w-0 rounded-2xl border border-border bg-card p-5"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-fg-muted">{label}</p>
-        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border', tones[tone])}>
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </div>
-      <p className="mt-2.5 font-display text-[32px] font-semibold leading-none tracking-tight text-fg tabular">{value}</p>
-      <p className="mt-2 text-xs leading-relaxed text-fg-faint">{hint}</p>
-    </motion.div>
-  )
-}
-
 export default function AnalyticsPage() {
   const [state, setState] = useState<AnalyticsState>(initialState)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [refreshing, setRefreshing] = useState(false)
-  const reduceMotion = useReducedMotion()
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) {
@@ -244,50 +199,36 @@ export default function AnalyticsPage() {
             )}
 
         {/* Indicadores principales */}
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores principales">
-          {state.loading ? (
-            [0, 1, 2, 3].map((item) => <CardSkeleton key={item} />)
-          ) : (
-            <>
-              <MetricCard
-                label="Cobertura operativa"
-                value={state.kpis?.coverageRate != null ? `${state.kpis.coverageRate}%` : '—'}
-                hint="Activos operativos sobre el total registrado"
-                icon={ShieldCheck}
-                tone="ok"
-                delay={0}
-                reduceMotion={reduceMotion}
-              />
-              <MetricCard
-                label="Total de tickets"
-                value={state.kpis?.totalTickets != null ? formatNumber(state.kpis.totalTickets) : '—'}
-                hint="Incidentes registrados en el histórico"
-                icon={BarChart3}
-                tone="signal"
-                delay={0.05}
-                reduceMotion={reduceMotion}
-              />
-              <MetricCard
-                label="Tiempo medio de cierre"
-                value={state.kpis?.avgResolutionTime ?? '—'}
-                hint="Desde el reporte hasta la resolución"
-                icon={Clock3}
-                tone="info"
-                delay={0.1}
-                reduceMotion={reduceMotion}
-              />
-              <MetricCard
-                label="Predicción semanal"
-                value={state.prediction?.predictedNextWeek != null ? formatNumber(state.prediction.predictedNextWeek) : '—'}
-                hint="Tickets esperados para la próxima semana"
-                icon={BrainCircuit}
-                tone="signal"
-                delay={0.15}
-                reduceMotion={reduceMotion}
-              />
-            </>
-          )}
-        </section>
+        <StatStrip
+          label="Indicadores principales"
+          loading={state.loading}
+          items={[
+            {
+              label: 'Cobertura operativa',
+              value: state.kpis?.coverageRate != null ? `${state.kpis.coverageRate}%` : '—',
+              hint: 'Activos operativos sobre el total registrado',
+              tone: 'ok',
+            },
+            {
+              label: 'Total de tickets',
+              value: state.kpis?.totalTickets != null ? formatNumber(state.kpis.totalTickets) : '—',
+              hint: 'Incidentes registrados en el histórico',
+              tone: 'signal',
+            },
+            {
+              label: 'Tiempo medio de cierre',
+              value: state.kpis?.avgResolutionTime ?? '—',
+              hint: 'Desde el reporte hasta la resolución',
+              tone: 'info',
+            },
+            {
+              label: 'Predicción semanal',
+              value: state.prediction?.predictedNextWeek != null ? formatNumber(state.prediction.predictedNextWeek) : '—',
+              hint: 'Tickets esperados para la próxima semana',
+              tone: 'signal',
+            },
+          ]}
+        />
 
         {/* Gráficos */}
         <section className="grid gap-5 lg:grid-cols-5" aria-label="Gráficos de actividad">

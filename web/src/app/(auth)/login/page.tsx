@@ -2,15 +2,31 @@
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle, ArrowRight, Building2, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, ShieldCheck, Sparkles, Wrench } from 'lucide-react'
+import { AlertCircle, ArrowRight, Eye, EyeOff, GraduationCap, LockKeyhole, Mail, ShieldCheck, Wrench } from 'lucide-react'
 import { api, getSessionUser, PublicStats, saveSession } from '@/lib/api'
 import { ThemeSwitcher } from '@/components/theme-switcher'
+import { cn } from '@/lib/utils'
 
 const demoAccounts = [
   { role: 'Administrador', email: 'admin@unifix.com', icon: ShieldCheck },
   { role: 'Técnico', email: 'tec1@unifix.com', icon: Wrench },
   { role: 'Estudiante', email: 'est1@unifix.com', icon: GraduationCap },
 ]
+
+type SeatState = 'ok' | 'warn' | 'danger'
+
+const seatStates: Record<number, SeatState> = {
+  6: 'danger',
+  14: 'warn',
+  21: 'danger',
+  27: 'warn',
+}
+
+const seatClasses: Record<SeatState, string> = {
+  ok: 'border-border bg-card text-fg-faint',
+  warn: 'border-warn/35 bg-warn/10 text-warn',
+  danger: 'border-danger/35 bg-danger/10 text-danger',
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState('')
@@ -75,13 +91,10 @@ export default function LoginPage() {
       <div className="absolute right-4 top-4 z-20 sm:right-6 sm:top-6">
         <ThemeSwitcher />
       </div>
-      {/* Fondo técnico */}
-      <div className="pointer-events-none absolute inset-0 bg-grid-dots bg-grid-sm opacity-60" aria-hidden="true" />
-      <div className="pointer-events-none absolute -right-40 -top-40 h-[560px] w-[560px] rounded-full bg-signal/[0.12] blur-[120px]" aria-hidden="true" />
 
       <main className="relative mx-auto grid min-h-[100dvh] w-full max-w-[1440px] lg:grid-cols-[1.05fr_0.95fr]">
-        {/* Panel narrativo (escritorio) */}
-        <section className="relative hidden flex-col justify-between overflow-hidden px-10 py-10 lg:flex xl:px-16">
+        {/* Panel izquierdo: marca + plano de aula (escritorio) */}
+        <section className="relative hidden flex-col justify-between px-10 py-10 lg:flex xl:px-16">
           <div className="flex items-center gap-3">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-signal/30 bg-signal/10 text-signal-300">
               <ShieldCheck className="h-5 w-5" aria-hidden="true" />
@@ -92,46 +105,69 @@ export default function LoginPage() {
             </div>
           </div>
 
-          <div className="relative max-w-xl">
-            <div className="relative mb-8 hidden h-[176px] w-full overflow-hidden rounded-2xl border border-subtle bg-ink-900/70 xl:block">
-              <div className="absolute inset-0 bg-grid-dots bg-grid-sm opacity-50" aria-hidden="true" />
-              <div className="absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full border border-signal/20" aria-hidden="true" />
-              <div className="absolute left-1/2 top-1/2 h-24 w-24 -translate-x-1/2 -translate-y-1/2 rounded-full border border-signal/30" aria-hidden="true" />
-              <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-signal/45 bg-signal/10" aria-hidden="true" />
-              <div className="signal-sweep absolute left-1/2 top-1/2 h-36 w-36 -translate-x-1/2 -translate-y-1/2 rounded-full" aria-hidden="true" />
-              <span className="absolute left-[22%] top-[30%] h-1.5 w-1.5 animate-pulse-soft rounded-full bg-ok" aria-hidden="true" />
-              <span className="absolute left-[70%] top-[38%] h-1.5 w-1.5 animate-pulse-soft rounded-full bg-signal [animation-delay:400ms]" aria-hidden="true" />
-              <span className="absolute left-[58%] top-[72%] h-1.5 w-1.5 animate-pulse-soft rounded-full bg-info [animation-delay:800ms]" aria-hidden="true" />
-              <p className="absolute bottom-3 left-4 font-mono text-[10px] uppercase tracking-[0.16em] text-fg-faint">Monitor de incidencias · en línea</p>
-              <p className="absolute right-4 top-3 font-mono text-[10px] tabular text-fg-faint">{clock || '--:--'}</p>
-            </div>
-
-            <p className="font-display text-[44px] font-semibold leading-[1.05] tracking-[-0.03em] text-fg xl:text-[54px]">
-              Cada incidencia,
+          <div className="max-w-[460px] py-6">
+            <h1 className="font-display text-[42px] font-semibold leading-[1.05] tracking-[-0.03em] text-fg xl:text-[52px]">
+              El estado de la FIC,
               <br />
-              en el <span className="text-signal-300">mapa correcto.</span>
-            </p>
-            <p className="mt-5 max-w-md text-[15px] leading-relaxed text-fg-muted">
-              Reporta fallas en aulas y laboratorios de la FIC, sigue su atención y consulta el estado de la infraestructura.
+              <span className="text-signal-300">aula por aula.</span>
+            </h1>
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-fg-muted">
+              Reporta una falla sobre el activo exacto, sigue su atención y consulta cómo va la facultad.
             </p>
 
-            <div className="mt-8 grid grid-cols-3 gap-3">
-              {[
-                { label: 'Espacios', value: stats?.classrooms, icon: Building2 },
-                { label: 'Activos', value: stats?.assets, icon: Sparkles },
-                { label: 'Incidentes', value: stats?.tickets, icon: AlertCircle },
-              ].map((item) => {
-                const Icon = item.icon
-                return (
-                  <div key={item.label} className="rounded-2xl border border-subtle bg-card/80 px-4 py-3.5">
-                    <Icon className="h-4 w-4 text-signal-300" aria-hidden="true" />
-                    <p className="mt-3 font-display text-2xl font-semibold leading-none text-fg tabular">
-                      {item.value ?? '—'}
-                    </p>
-                    <p className="mt-1.5 font-mono text-[10px] uppercase tracking-[0.12em] text-fg-faint">{item.label}</p>
-                  </div>
-                )
-              })}
+            {/* Plano de aula: pequeña pieza de ingeniería, no una tarjeta genérica */}
+            <div className="mt-8 overflow-hidden rounded-2xl border border-border bg-card shadow-[0_24px_60px_-44px_rgba(15,23,42,0.5)]">
+              <div className="flex items-center justify-between border-b border-subtle px-4 py-3">
+                <span className="flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-fg-muted">
+                  <span className="h-1.5 w-1.5 animate-pulse-soft rounded-full bg-ok" aria-hidden="true" />
+                  Plano de aula
+                </span>
+                <span className="font-mono text-[10px] tabular text-fg-faint">{clock || '--:--'}</span>
+              </div>
+
+              <div className="blueprint p-4 xl:p-5">
+                <div className="flex items-center justify-between gap-3">
+                  <p className="font-display text-[15px] font-semibold tracking-tight text-fg">Auditorio Principal FIC</p>
+                  <span className="shrink-0 rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[9px] text-fg-faint">
+                    PISO 0 · 10 × 8
+                  </span>
+                </div>
+
+                <div className="mt-3 rounded-lg border border-dashed border-fg-faint/40 bg-card/80 py-1.5 text-center font-mono text-[9px] uppercase tracking-[0.16em] text-fg-faint">
+                  Pizarra · proyección
+                </div>
+
+                <div className="mt-3 grid grid-cols-8 gap-1.5" aria-hidden="true">
+                  {Array.from({ length: 32 }).map((_, index) => {
+                    const state = seatStates[index] ?? 'ok'
+                    const reported = index === 6
+                    return (
+                      <div
+                        key={index}
+                        className={cn(
+                          'flex h-8 items-center justify-center rounded-md border font-mono text-[9px] tabular',
+                          seatClasses[state],
+                          reported && 'ring-2 ring-signal ring-offset-1 ring-offset-ink-950',
+                        )}
+                      >
+                        {String(index + 1).padStart(2, '0')}
+                      </div>
+                    )
+                  })}
+                </div>
+
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-fg-muted">
+                  <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-ok" aria-hidden="true" /> Operativo</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-warn" aria-hidden="true" /> Mantenimiento</span>
+                  <span className="inline-flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-danger" aria-hidden="true" /> Con reporte</span>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-subtle px-4 py-3 font-mono text-[10px] text-fg-faint">
+                <span><strong className="font-semibold text-fg-soft tabular">{stats?.classrooms ?? '—'}</strong> aulas</span>
+                <span><strong className="font-semibold text-fg-soft tabular">{stats?.assets ?? '—'}</strong> activos</span>
+                <span><strong className="font-semibold text-fg-soft tabular">{stats?.tickets ?? '—'}</strong> incidentes registrados</span>
+              </div>
             </div>
           </div>
 
@@ -153,7 +189,7 @@ export default function LoginPage() {
 
             <div className="rounded-2xl border border-subtle bg-ink-850/90 p-6 shadow-popover sm:p-7">
               <div>
-                <h1 className="font-display text-2xl font-semibold tracking-tight text-fg">Inicia sesión</h1>
+                <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">Inicia sesión</h2>
                 <p className="mt-1.5 text-sm text-fg-muted">Usa tu cuenta activa del sistema.</p>
               </div>
 

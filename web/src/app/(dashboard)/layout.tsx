@@ -243,7 +243,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   }
 
   return (
-    <div className="min-h-[100dvh] bg-ink-950 bg-signal-glow bg-no-repeat lg:flex">
+    <div className="min-h-[100dvh] bg-ink-950 lg:flex">
       <a
         href="#contenido"
         className="fixed left-4 top-4 z-[100] -translate-y-24 rounded-xl bg-signal px-4 py-2 text-sm font-semibold text-on-signal shadow-popover transition-transform duration-200 ease-out-expo focus:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-ink-950"

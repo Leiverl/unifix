@@ -95,7 +95,7 @@ export function ClassroomMap({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-subtle bg-ink-900/60 p-3 sm:p-4">
+      <div className="blueprint rounded-2xl border border-subtle bg-ink-900/60 p-3 sm:p-4">
         {/* Franja docente */}
         <div className="rounded-xl border border-dashed border-border bg-subtle/60 px-3.5 py-3">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">

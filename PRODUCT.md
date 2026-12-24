@@ -28,3 +28,4 @@ Plataforma de gestión de incidentes y activos de la **Facultad de Ingeniería C
 - La gamificación **no otorga puntos automáticamente** hoy: el ranking ordena los puntos guardados en cada perfil. No prometer reglas de puntos inexistentes.
 - Los datos son de demostración (seed: 5 usuarios, 6 edificios, 34 aulas, 1159 activos, 38 tickets); cuentas demo con contraseña `123456`.
 - Idioma de la interfaz: español (Ecuador), con tildes correctas y sin anglicismos innecesarios.
+- La web arranca con fondo blanco y permite cambiar a Niebla o Grafito; la preferencia vive en `localStorage` (`unifix-theme`).

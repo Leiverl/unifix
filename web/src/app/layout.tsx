@@ -1,11 +1,11 @@
 import type { Metadata, Viewport } from 'next'
-import { JetBrains_Mono, Manrope, Space_Grotesk } from 'next/font/google'
+import { Archivo, IBM_Plex_Mono, IBM_Plex_Sans } from 'next/font/google'
 import { Toaster } from '@/components/ui/toaster'
 import './globals.css'
 
-const sans = Manrope({ subsets: ['latin'], variable: '--font-sans', display: 'swap' })
-const display = Space_Grotesk({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', display: 'swap' })
+const sans = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-sans', display: 'swap' })
+const display = Archivo({ subsets: ['latin'], variable: '--font-display', display: 'swap' })
+const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--font-mono', display: 'swap' })
 
 const themeScript = `(function(){try{var t=localStorage.getItem('unifix-theme');if(t!=='light'&&t!=='mist'&&t!=='dark'){t='light';}document.documentElement.dataset.theme=t;var c={light:'#ffffff',mist:'#eef3f9',dark:'#080b10'}[t];if(c){var m=document.querySelector('meta[name="theme-color"]');if(m){m.setAttribute('content',c);}}}catch(e){document.documentElement.dataset.theme='light';}})();`
 

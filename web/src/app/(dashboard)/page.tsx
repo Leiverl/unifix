@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { motion, useReducedMotion } from 'framer-motion'
-import { AlertTriangle, ArrowUpRight, CheckCircle2, Clock3, Gauge, RefreshCw, Ticket, Trophy } from 'lucide-react'
+import { ArrowUpRight, RefreshCw, Ticket } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { CardSkeleton, Skeleton } from '@/components/ui/skeleton'
+import { Skeleton } from '@/components/ui/skeleton'
+import { StatStrip } from '@/components/ui/stat-strip'
 import { api, getSessionUser } from '@/lib/api'
 import { canViewAnalytics } from '@/lib/roles'
 import { formatCompactNumber, formatDate, formatTimeAgo, priorityColor, priorityLabel, statusColor, statusLabel, cn } from '@/lib/utils'
@@ -27,62 +27,17 @@ interface DashboardState {
 
 const emptyState: DashboardState = { kpis: null, trends: [], topAssets: [], tickets: [], loading: true, error: false }
 
-function MetricCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone,
-  loading,
-  delay,
-  reduceMotion,
-}: {
-  label: string
-  value: string | number
-  hint: string
-  icon: typeof AlertTriangle
-  tone: 'signal' | 'ok' | 'danger' | 'info'
-  loading: boolean
-  delay: number
-  reduceMotion: boolean | null
-}) {
-  const tones = {
-    signal: 'border-signal/25 bg-signal/10 text-signal-300',
-    ok: 'border-ok/25 bg-ok/10 text-ok',
-    danger: 'border-danger/25 bg-danger/10 text-danger',
-    info: 'border-info/25 bg-info/10 text-info',
-  }
-  return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay, ease: [0.23, 1, 0.32, 1] }}
-      className="rounded-2xl border border-border bg-card p-5"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-fg-muted">{label}</p>
-        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border', tones[tone])}>
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </div>
-      {loading ? (
-        <Skeleton className="mt-3 h-8 w-20" />
-      ) : (
-        <p className="mt-2.5 font-display text-[32px] font-semibold leading-none tracking-tight text-fg tabular">{value}</p>
-      )}
-      <p className="mt-2 text-xs text-fg-faint">{hint}</p>
-    </motion.div>
-  )
-}
-
 export default function DashboardPage() {
   const [state, setState] = useState<DashboardState>(emptyState)
   const [updatedAt, setUpdatedAt] = useState<Date | null>(null)
   const [refreshing, setRefreshing] = useState(false)
-  const reduceMotion = useReducedMotion()
   const session = getSessionUser()
   const analyticsEnabled = session ? canViewAnalytics(session.role) : false
-  const firstName = session?.name?.split(' ')[0] || ''
+  const greetingName = session?.name
+    ? /^(ing|dr|lic)\.?/i.test(session.name)
+      ? session.name
+      : session.name.split(' ')[0]
+    : ''
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true)
@@ -170,9 +125,11 @@ export default function DashboardPage() {
             {analyticsEnabled ? 'Estado de la infraestructura.' : 'Tus reportes y su avance.'}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-muted">
-            {analyticsEnabled
-              ? 'Qué falla, dónde ocurre y qué tan rápido se atiende en la FIC.'
-              : 'Revisa el estado de tus incidencias y los activos que más reportas.'}
+            {state.loading && !state.kpis
+              ? 'Revisando el estado de la FIC…'
+              : analyticsEnabled
+                ? `Hola${greetingName ? `, ${greetingName}` : ''}. Hay ${state.kpis?.activeTickets ?? 0} tickets activos${state.kpis?.urgentPending ? ` y ${state.kpis.urgentPending} críticos por atender` : ''}.`
+                : `Hola${greetingName ? `, ${greetingName}` : ''}. Tienes ${state.kpis?.activeTickets ?? 0} reportes activos; aquí ves cómo avanzan.`}
           </p>
         </div>
 
@@ -209,35 +166,32 @@ export default function DashboardPage() {
       )}
 
       {/* Métricas */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Indicadores principales">
-        {state.loading && [0, 1, 2, 3].map((item) => <CardSkeleton key={item} />)}
-        {!state.loading && analyticsEnabled && (
-          <>
-            <MetricCard label="Tickets activos" value={state.kpis?.activeTickets ?? 0} hint="Abiertos + en progreso" icon={AlertTriangle} tone="signal" loading={false} delay={0} reduceMotion={reduceMotion} />
-            <MetricCard label="Resueltos" value={state.kpis?.resolvedTickets ?? state.kpis?.resolvedToday ?? 0} hint="Cerrados o resueltos" icon={CheckCircle2} tone="ok" loading={false} delay={0.05} reduceMotion={reduceMotion} />
-            <MetricCard label="Tiempo medio de cierre" value={state.kpis?.avgResolutionTime ?? '—'} hint="Promedio de resolución" icon={Clock3} tone="info" loading={false} delay={0.1} reduceMotion={reduceMotion} />
-            <MetricCard label="Críticos pendientes" value={state.kpis?.urgentPending ?? 0} hint="Requieren atención inmediata" icon={Gauge} tone="danger" loading={false} delay={0.15} reduceMotion={reduceMotion} />
-          </>
-        )}
-        {!state.loading && !analyticsEnabled && (
-          <>
-            <MetricCard label="Reportes activos" value={state.kpis?.activeTickets ?? 0} hint="Abiertos o en progreso" icon={AlertTriangle} tone="signal" loading={false} delay={0} reduceMotion={reduceMotion} />
-            <MetricCard label="Resueltos" value={state.kpis?.resolvedTickets ?? 0} hint="Cerrados o resueltos" icon={CheckCircle2} tone="ok" loading={false} delay={0.05} reduceMotion={reduceMotion} />
-            <MetricCard label="Críticos pendientes" value={state.kpis?.urgentPending ?? 0} hint="Alta urgencia" icon={Gauge} tone="danger" loading={false} delay={0.1} reduceMotion={reduceMotion} />
-            <MetricCard label="Tu puesto en el ranking" value={state.kpis?.myRank ?? '—'} hint="Según tus puntos acumulados" icon={Trophy} tone="info" loading={false} delay={0.15} reduceMotion={reduceMotion} />
-          </>
-        )}
-      </section>
+      <StatStrip
+        label="Indicadores principales"
+        loading={state.loading}
+        items={
+          analyticsEnabled
+            ? [
+                { label: 'Tickets activos', value: state.kpis?.activeTickets ?? 0, hint: 'Abiertos + en progreso', tone: 'signal' },
+                { label: 'Resueltos', value: state.kpis?.resolvedTickets ?? state.kpis?.resolvedToday ?? 0, hint: 'Cerrados o resueltos', tone: 'ok' },
+                { label: 'Tiempo medio de cierre', value: state.kpis?.avgResolutionTime ?? '—', hint: 'Promedio de resolución', tone: 'info' },
+                { label: 'Críticos pendientes', value: state.kpis?.urgentPending ?? 0, hint: 'Requieren atención inmediata', tone: 'danger' },
+              ]
+            : [
+                { label: 'Reportes activos', value: state.kpis?.activeTickets ?? 0, hint: 'Abiertos o en progreso', tone: 'signal' },
+                { label: 'Resueltos', value: state.kpis?.resolvedTickets ?? 0, hint: 'Cerrados o resueltos', tone: 'ok' },
+                { label: 'Críticos pendientes', value: state.kpis?.urgentPending ?? 0, hint: 'Alta urgencia', tone: 'danger' },
+                { label: 'Tu puesto en el ranking', value: state.kpis?.myRank ?? '—', hint: 'Según tus puntos acumulados', tone: 'info' },
+              ]
+        }
+      />
 
       {/* Gráficos */}
       <section className="grid gap-5 lg:grid-cols-5">
         <Card className="lg:col-span-3">
-          <CardHeader className="flex-row items-start justify-between gap-3">
-            <div>
-              <CardTitle>{analyticsEnabled ? 'Actividad de incidentes' : 'Tus reportes en el tiempo'}</CardTitle>
-              <CardDescription>{analyticsEnabled ? 'Reportados y resueltos en el periodo reciente' : 'Evolución de tus reportes'}</CardDescription>
-            </div>
-            <Badge variant="secondary" className="mt-0.5 shrink-0 font-mono">Resumen</Badge>
+          <CardHeader>
+            <CardTitle>{analyticsEnabled ? 'Actividad de incidentes' : 'Tus reportes en el tiempo'}</CardTitle>
+            <CardDescription>{analyticsEnabled ? 'Reportados y resueltos en el periodo reciente' : 'Evolución de tus reportes'}</CardDescription>
           </CardHeader>
           <CardContent>
             {state.loading ? <Skeleton className="h-[280px] w-full" /> : <TrendChart data={state.trends} />}

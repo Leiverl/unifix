@@ -1,20 +1,18 @@
 'use client'
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { motion, useReducedMotion } from 'framer-motion'
-import { AlertTriangle, Award, GraduationCap, RefreshCw, Search, Shield, UserCheck, Users, Wrench, X } from 'lucide-react'
+import { AlertTriangle, Award, RefreshCw, Search, Users, X } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { PageIntro } from '@/components/ui/page-intro'
 import { RoleGuard } from '@/components/ui/role-guard'
-import { CardSkeleton, TableRowSkeleton } from '@/components/ui/skeleton'
+import { TableRowSkeleton } from '@/components/ui/skeleton'
+import { StatStrip } from '@/components/ui/stat-strip'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { api } from '@/lib/api'
 import { cn, formatDate, initials, parseBadges, roleColor, roleLabel } from '@/lib/utils'
-
-const easeOut = [0.23, 1, 0.32, 1] as const
 
 type RoleFilter = 'ALL' | UserRecord['role']
 
@@ -47,49 +45,6 @@ function normalizeText(value: string) {
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .trim()
-}
-
-function MetricCard({
-  label,
-  value,
-  hint,
-  icon: Icon,
-  tone,
-  delay,
-  reduceMotion,
-}: {
-  label: string
-  value: string | number
-  hint: string
-  icon: typeof Users
-  tone: 'signal' | 'ok' | 'info' | 'neutral'
-  delay: number
-  reduceMotion: boolean | null
-}) {
-  const tones = {
-    signal: 'border-signal/25 bg-signal/10 text-signal-300',
-    ok: 'border-ok/25 bg-ok/10 text-ok',
-    info: 'border-info/25 bg-info/10 text-info',
-    neutral: 'border-border bg-raised text-fg-soft',
-  }
-
-  return (
-    <motion.div
-      initial={reduceMotion ? false : { opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.26, delay, ease: easeOut }}
-      className="min-w-0 rounded-2xl border border-border bg-card p-5"
-    >
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-[13px] font-medium text-fg-muted">{label}</p>
-        <span className={cn('flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border', tones[tone])}>
-          <Icon className="h-4 w-4" aria-hidden="true" />
-        </span>
-      </div>
-      <p className="mt-2.5 font-display text-[32px] font-semibold leading-none tracking-tight text-fg tabular">{value}</p>
-      <p className="mt-2 text-xs leading-relaxed text-fg-faint">{hint}</p>
-    </motion.div>
-  )
 }
 
 function BadgePills({ badges }: { badges: string[] }) {
@@ -136,7 +91,6 @@ export default function UsersPage() {
   const [error, setError] = useState(false)
   const [query, setQuery] = useState('')
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('ALL')
-  const reduceMotion = useReducedMotion()
 
   const load = useCallback(async (isRefresh = false) => {
     if (isRefresh) setRefreshing(true)
@@ -239,50 +193,16 @@ export default function UsersPage() {
             )}
 
             {/* Resumen */}
-            <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Resumen de usuarios">
-              {loading ? (
-                [0, 1, 2, 3].map((item) => <CardSkeleton key={item} />)
-              ) : (
-                <>
-                  <MetricCard
-                    label="Total de usuarios"
-                    value={formatNumber(summary.total)}
-                    hint="Cuentas registradas en el sistema"
-                    icon={Users}
-                    tone="signal"
-                    delay={0}
-                    reduceMotion={reduceMotion}
-                  />
-                  <MetricCard
-                    label="Administradores"
-                    value={formatNumber(summary.admins)}
-                    hint="Gobierno y configuración"
-                    icon={Shield}
-                    tone="ok"
-                    delay={0.05}
-                    reduceMotion={reduceMotion}
-                  />
-                  <MetricCard
-                    label="Técnicos"
-                    value={formatNumber(summary.technicians)}
-                    hint="Perfiles de soporte"
-                    icon={Wrench}
-                    tone="info"
-                    delay={0.1}
-                    reduceMotion={reduceMotion}
-                  />
-                  <MetricCard
-                    label="Estudiantes"
-                    value={formatNumber(summary.students)}
-                    hint="Cuentas con rol de estudiante"
-                    icon={GraduationCap}
-                    tone="neutral"
-                    delay={0.15}
-                    reduceMotion={reduceMotion}
-                  />
-                </>
-              )}
-            </section>
+            <StatStrip
+              label="Resumen de usuarios"
+              loading={loading}
+              items={[
+                { label: 'Total de usuarios', value: formatNumber(summary.total), hint: 'Cuentas registradas en el sistema', tone: 'signal' },
+                { label: 'Administradores', value: formatNumber(summary.admins), hint: 'Gobierno y configuración', tone: 'ok' },
+                { label: 'Técnicos', value: formatNumber(summary.technicians), hint: 'Perfiles de soporte', tone: 'info' },
+                { label: 'Estudiantes', value: formatNumber(summary.students), hint: 'Cuentas con rol de estudiante', tone: 'neutral' },
+              ]}
+            />
 
             {/* Directorio */}
             <Card className="min-w-0">
