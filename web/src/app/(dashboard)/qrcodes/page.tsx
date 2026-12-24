@@ -200,13 +200,13 @@ export default function QrCodesPage() {
       <div className="space-y-6">
         <PageIntro
           className="print-hide"
-          title="Códigos QR de espacios"
-          description="Descarga o imprime el código de cada aula y laboratorio para abrir su mapa y reportar el activo exacto."
+          title="Códigos QR por aula"
+          description="Descarga o imprime el QR de cada espacio. Al escanearlo se abre su mapa para reportar un activo."
           aside={
             <IntroMetric
-              label="Códigos listos"
+              label="QR listos"
               value={loading ? '—' : `${readyCount}/${classrooms.length}`}
-              hint="QR generados para escaneo"
+              hint="Para imprimir o descargar"
             />
           }
         />
@@ -217,8 +217,8 @@ export default function QrCodesPage() {
             <ScanLine className="h-4 w-4" aria-hidden="true" />
           </span>
           <p className="text-[13px] leading-relaxed text-fg-muted">
-            <span className="font-medium text-fg-soft">Cómo funciona.</span> Escanea el código en la
-            puerta del aula para abrir su mapa y seleccionar el activo exacto a reportar.
+            <span className="font-medium text-fg-soft">Cómo funciona.</span> Pega el QR en la puerta del aula.
+            Al escanearlo se abre el mapa del espacio para elegir el activo que falla.
           </p>
         </div>
 
@@ -321,7 +321,7 @@ export default function QrCodesPage() {
             </span>
             <p className="mt-3 text-sm font-medium text-fg">No se pudieron cargar los espacios</p>
             <p className="mt-1 max-w-sm text-xs leading-relaxed text-fg-muted">
-              Revisa la conexión con el servidor e inténtalo de nuevo.
+              Revisa tu conexión e inténtalo de nuevo.
             </p>
             <Button size="sm" onClick={() => loadClassrooms()} className="mt-4">
               Reintentar
@@ -332,12 +332,12 @@ export default function QrCodesPage() {
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-subtle bg-ink-800 text-fg-faint">
               <QrCode className="h-5 w-5" aria-hidden="true" />
             </span>
-            <p className="mt-3 text-sm font-medium text-fg-soft">Aún no hay espacios registrados</p>
+            <p className="mt-3 text-sm font-medium text-fg-soft">Todavía no hay aulas</p>
             <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
-              Cuando registres aulas o laboratorios, aquí se generarán sus códigos QR automáticamente.
+              Crea un aula en la sección Aulas y su QR aparecerá aquí.
             </p>
             <Link href="/classrooms" className={cn(buttonVariants({ size: 'sm' }), 'mt-4')}>
-              Ir a Aulas
+              Ir a aulas
             </Link>
           </div>
         ) : filtered.length === 0 ? (
@@ -346,10 +346,10 @@ export default function QrCodesPage() {
               <Search className="h-5 w-5" aria-hidden="true" />
             </span>
             <p className="mt-3 text-sm font-medium text-fg-soft">
-              No hay espacios que coincidan con los filtros
+              Ningún espacio coincide con el filtro
             </p>
             <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
-              Prueba con otro nombre de aula o edificio.
+              Prueba con otro nombre o cambia de edificio.
             </p>
             <Button variant="outline" size="sm" onClick={clearFilters} className="mt-4">
               Limpiar filtros

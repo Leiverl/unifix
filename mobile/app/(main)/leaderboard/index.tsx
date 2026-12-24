@@ -49,7 +49,7 @@ export default function LeaderboardScreen() {
       <ScreenHeader
         eyebrow="Impulso"
         title="Ranking UniFix"
-        subtitle={myStats ? `Tus puntos: ${myStats.points || 0} · Nivel ${myStats.level || 1}` : 'Sigue reportando y resolviendo para subir en el ranking.'}
+        subtitle={myStats ? `Tus puntos: ${myStats.points || 0} · Nivel ${myStats.level || 1}` : 'Cuando tengas puntos registrados, vas a aparecer en la lista.'}
       />
 
       <FlatList

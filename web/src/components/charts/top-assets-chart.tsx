@@ -13,8 +13,8 @@ export function TopAssetsChart({ data }: TopAssetsChartProps) {
   if (!rows.length) {
     return (
       <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-10 text-center">
-        <p className="text-sm font-medium text-fg-soft">Sin focos de desgaste</p>
-        <p className="mt-1 text-xs text-fg-muted">Ningún activo concentra tickets por ahora.</p>
+        <p className="text-sm font-medium text-fg-soft">Sin datos todavía</p>
+        <p className="mt-1 text-xs text-fg-muted">Cuando un activo reciba tickets, va a aparecer aquí.</p>
       </div>
     )
   }

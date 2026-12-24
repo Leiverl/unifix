@@ -211,7 +211,7 @@ export default function ClassroomsPage() {
       const updated = await api.updateClassroomLayout(selectedId, payload)
       syncMapData(updated)
       setLayoutFeedback({ type: 'success', text: successMessage })
-      toast({ title: 'Layout actualizado', variant: 'success' })
+      toast({ title: 'Mapa actualizado', variant: 'success' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo actualizar el layout del aula.'
       setLayoutFeedback({ type: 'error', text: msg })
@@ -261,11 +261,11 @@ export default function ClassroomsPage() {
         classroomId: selectedId,
       })
 
-      setTicketFeedback({ type: 'success', text: `Incidencia registrada sobre ${selectedAsset.label}.` })
+      setTicketFeedback({ type: 'success', text: `Ticket abierto sobre ${selectedAsset.label}.` })
       setTicketForm({ title: `Incidencia en ${selectedAsset.label}`, description: '', priority: 'MEDIUM' })
       setAiSuggestion(null)
       updateClassroomCounters(selectedId, (counts) => ({ ...counts, tickets: counts.tickets + 1 }))
-      toast({ title: 'Incidencia registrada', description: `Ticket abierto en ${selectedAsset.label}.`, variant: 'success' })
+      toast({ title: 'Ticket abierto', description: `Quedó asociado a ${selectedAsset.label}.`, variant: 'success' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo registrar la incidencia.'
       setTicketFeedback({ type: 'error', text: msg })
@@ -475,7 +475,7 @@ export default function ClassroomsPage() {
         open={deleteDialogOpen}
         onOpenChange={setDeleteDialogOpen}
         title="Eliminar aula"
-        description="Se eliminará el aula y sus activos asociados. Las aulas con tickets históricos no se pueden eliminar. Esta acción no se puede deshacer."
+        description="Se eliminarán el aula y todos sus activos. No se puede deshacer. Las aulas con tickets registrados no se pueden borrar."
         confirmLabel="Eliminar aula"
         cancelLabel="Cancelar"
         variant="danger"
@@ -486,7 +486,7 @@ export default function ClassroomsPage() {
         open={deleteAssetDialogOpen}
         onOpenChange={setDeleteAssetDialogOpen}
         title="Quitar activo"
-        description={`¿Eliminar "${selectedAsset?.label ?? 'este activo'}" del mapa? Esta acción no se puede deshacer.`}
+        description={`Se quitará "${selectedAsset?.label ?? 'este activo'}" del mapa. No se puede deshacer.`}
         confirmLabel="Quitar activo"
         cancelLabel="Cancelar"
         variant="danger"
@@ -496,7 +496,7 @@ export default function ClassroomsPage() {
 
       <PageIntro
         title="Aulas y laboratorios"
-        description="Explora el mapa de cada espacio, revisa su inventario y reporta incidencias en el activo exacto."
+        description="Elige un espacio para ver su mapa, revisar sus activos y reportar una falla."
         aside={
           <div className="grid grid-cols-3 gap-2.5 sm:gap-3">
             <IntroMetric label="Espacios" value={classrooms.length} />
@@ -540,9 +540,9 @@ export default function ClassroomsPage() {
                 </div>
               ) : filteredClassrooms.length === 0 ? (
                 <div className="px-3 py-8 text-center">
-                  <p className="text-sm font-medium text-fg-soft">{classrooms.length === 0 ? 'Aún no hay aulas' : 'Sin coincidencias'}</p>
+                  <p className="text-sm font-medium text-fg-soft">{classrooms.length === 0 ? 'Todavía no hay aulas' : 'Sin coincidencias'}</p>
                   <p className="mt-1 text-xs text-fg-muted">
-                    {classrooms.length === 0 ? 'Crea el primer espacio para empezar.' : 'Prueba con otro nombre o edificio.'}
+                    {classrooms.length === 0 ? 'Crea la primera con «Nuevo espacio».' : 'Prueba con otro nombre o edificio.'}
                   </p>
                 </div>
               ) : (
@@ -600,7 +600,7 @@ export default function ClassroomsPage() {
                 >
                   <div>
                     <CardTitle className="text-[15px]">Nuevo espacio</CardTitle>
-                    <CardDescription>Da de alta un aula o laboratorio.</CardDescription>
+                    <CardDescription>Agrega un aula o laboratorio.</CardDescription>
                   </div>
                   <ChevronDown className={cn('h-4 w-4 shrink-0 text-fg-faint transition-transform duration-200', showCreate && 'rotate-180')} aria-hidden="true" />
                 </button>
@@ -610,6 +610,7 @@ export default function ClassroomsPage() {
                   <label className="block">
                     <span className="mb-1.5 block text-xs font-medium text-fg-soft">Nombre</span>
                     <Input
+                      aria-label="Nombre del aula o laboratorio"
                       value={classroomForm.name}
                       onChange={(e) => setClassroomForm((current) => ({ ...current, name: e.target.value }))}
                       placeholder="Aula 305 · Laboratorio de Suelos"
@@ -766,9 +767,9 @@ export default function ClassroomsPage() {
                 </div>
               ) : !selectedId ? (
                 <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-14 text-center">
-                  <p className="text-sm font-medium text-fg-soft">Sin espacios para mostrar</p>
+                  <p className="text-sm font-medium text-fg-soft">Todavía no hay aulas</p>
                   <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
-                    {canManageSpaces ? 'Crea un aula o laboratorio para empezar a registrar su inventario.' : 'Aún no hay aulas registradas.'}
+                    {canManageSpaces ? 'Crea la primera para empezar a cargar sus activos.' : 'Cuando el equipo cree un aula, la verás aquí.'}
                   </p>
                 </div>
               ) : mapLoading && !mapReady ? (
@@ -798,8 +799,8 @@ export default function ClassroomsPage() {
                     <div className="mt-5 space-y-4 border-t border-subtle pt-5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div>
-                          <p className="text-sm font-semibold text-fg">Edición de layout</p>
-                          <p className="mt-0.5 text-xs text-fg-muted">Selecciona un activo y haz clic en una celda vacía o usa los controles.</p>
+                          <p className="text-sm font-semibold text-fg">Editar layout</p>
+                          <p className="mt-0.5 text-xs text-fg-muted">Elige un activo y pulsa una celda vacía para moverlo, o usa las flechas.</p>
                         </div>
                         <span className="rounded-full border border-signal/30 bg-signal/10 px-2.5 py-0.5 font-mono text-[10px] text-signal-300">Malla {mapData.gridWidth} × {mapData.gridHeight}</span>
                       </div>
@@ -885,7 +886,7 @@ export default function ClassroomsPage() {
             <Card>
               <CardHeader>
                 <CardTitle>Activo seleccionado</CardTitle>
-                <CardDescription>Detalle del activo marcado en el mapa.</CardDescription>
+                <CardDescription>Ficha del activo que marcaste en el mapa.</CardDescription>
               </CardHeader>
               <CardContent>
                 {selectedAsset ? (
@@ -908,7 +909,7 @@ export default function ClassroomsPage() {
                       </div>
                     </div>
                     <p className="text-xs leading-relaxed text-fg-faint">
-                      Selecciona otro activo en el mapa para inspeccionarlo o reportar una incidencia sobre él.
+                      Elige otro activo del mapa para ver su ficha.
                     </p>
                   </div>
                 ) : (
@@ -930,7 +931,7 @@ export default function ClassroomsPage() {
                   <div>
                     <CardTitle>Reportar incidencia</CardTitle>
                     <CardDescription>
-                      {selectedAsset ? `Se creará un ticket sobre ${selectedAsset.label}.` : 'Selecciona un activo en el mapa para continuar.'}
+                      {selectedAsset ? `El ticket quedará asociado a ${selectedAsset.label}.` : 'Primero elige un activo en el mapa.'}
                     </CardDescription>
                   </div>
                 </div>
@@ -996,8 +997,8 @@ export default function ClassroomsPage() {
                       </Select>
                       {aiSuggestion && (
                         <p className="mt-1.5 text-[11px] text-fg-muted">
-                          Prioridad sugerida por IA: <span className="font-medium text-signal-300">{priorityLabel(aiSuggestion.priority)}</span>
-                          {aiSuggestion.confidence ? ` (${Math.round(aiSuggestion.confidence * 100)}% de confianza)` : ''}. Puedes cambiarla.
+                          Sugerencia del clasificador: <span className="font-medium text-signal-300">{priorityLabel(aiSuggestion.priority)}</span>
+                          {aiSuggestion.confidence ? ` (${Math.round(aiSuggestion.confidence * 100)} % de confianza)` : ''}. Puedes cambiarla.
                         </p>
                       )}
                     </div>
@@ -1021,14 +1022,14 @@ export default function ClassroomsPage() {
                       {submittingTicket ? 'Registrando…' : 'Abrir ticket en este activo'}
                     </Button>
                     <p className="text-[11px] text-fg-faint">
-                      Describe el problema con claridad; los técnicos verán la ubicación y el activo automáticamente.
+                      El ticket guarda el aula y el activo; no hace falta escribirlos en la descripción.
                     </p>
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border px-4 py-10 text-center">
                     <p className="text-sm font-medium text-fg-soft">Elige un activo</p>
                     <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
-                      Selecciona un activo en el mapa para registrar una incidencia sobre él.
+                      Toca un activo del mapa y podrás abrir un ticket sobre él.
                     </p>
                   </div>
                 )}

@@ -147,7 +147,7 @@ export default function AnalyticsPage() {
       <div className="space-y-6">
         <PageIntro
           title="Analítica de incidentes"
-          description="Indicadores, tendencias y focos de desgaste de la infraestructura de la FIC."
+          description="Cómo evolucionan los reportes, qué activos fallan más y cuánto tarda la atención."
           aside={
             <div className="flex items-center gap-3">
               <div className="hidden items-center gap-2 sm:flex">
@@ -177,7 +177,7 @@ export default function AnalyticsPage() {
             </span>
             <p className="mt-4 font-display text-lg font-semibold text-fg">No se pudieron cargar los indicadores</p>
             <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-fg-muted">
-              Revisa la conexión con el servidor e inténtalo de nuevo.
+              Revisa tu conexión e inténtalo de nuevo.
             </p>
             <Button className="mt-5" onClick={() => load()} disabled={state.loading}>
               <RefreshCw className={cn('h-4 w-4', state.loading && 'animate-spin-slow')} aria-hidden="true" />
@@ -191,7 +191,7 @@ export default function AnalyticsPage() {
                 role="alert"
                 className="flex flex-col gap-3 rounded-2xl border border-danger/25 bg-danger/[0.07] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
-                <p className="text-sm text-fg-soft">No se pudieron actualizar los datos. Se muestran los últimos resultados disponibles.</p>
+                <p className="text-sm text-fg-soft">No se pudo actualizar. Se muestran los datos de la última carga.</p>
                 <Button variant="link" size="sm" onClick={() => load(true)} className="self-start px-0 sm:self-auto">
                   Reintentar
                 </Button>
@@ -206,25 +206,25 @@ export default function AnalyticsPage() {
             {
               label: 'Cobertura operativa',
               value: state.kpis?.coverageRate != null ? `${state.kpis.coverageRate}%` : '—',
-              hint: 'Activos operativos sobre el total registrado',
+              hint: 'Activos que no figuran como dañados',
               tone: 'ok',
             },
             {
               label: 'Total de tickets',
               value: state.kpis?.totalTickets != null ? formatNumber(state.kpis.totalTickets) : '—',
-              hint: 'Incidentes registrados en el histórico',
+              hint: 'Tickets creados desde el inicio',
               tone: 'signal',
             },
             {
               label: 'Tiempo medio de cierre',
               value: state.kpis?.avgResolutionTime ?? '—',
-              hint: 'Desde el reporte hasta la resolución',
+              hint: 'Entre el reporte y la resolución',
               tone: 'info',
             },
             {
-              label: 'Predicción semanal',
+              label: 'Estimación semanal',
               value: state.prediction?.predictedNextWeek != null ? formatNumber(state.prediction.predictedNextWeek) : '—',
-              hint: 'Tickets esperados para la próxima semana',
+              hint: 'Tickets estimados para la próxima semana',
               tone: 'signal',
             },
           ]}
@@ -236,7 +236,7 @@ export default function AnalyticsPage() {
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div>
                 <CardTitle>Actividad de incidentes</CardTitle>
-                <CardDescription>Reportados y resueltos en los últimos 30 días</CardDescription>
+                <CardDescription>Reportados frente a resueltos</CardDescription>
               </div>
               <span className="hidden shrink-0 rounded-full border border-border bg-raised px-2.5 py-1 font-mono text-[10px] text-fg-muted sm:inline-block">
                 30 días
@@ -250,12 +250,12 @@ export default function AnalyticsPage() {
               )}
               {!state.loading && trendSummary && (
                 <p className="mt-4 border-t border-subtle pt-3 text-xs leading-relaxed text-fg-muted">
-                  En el periodo se registraron{' '}
+                  En estos 30 días se reportaron{' '}
                   <strong className="font-semibold text-fg-soft tabular">{formatNumber(trendSummary.totalReported)}</strong>{' '}
                   {trendSummary.totalReported === 1 ? 'ticket' : 'tickets'} y se resolvieron{' '}
-                  <strong className="font-semibold text-fg-soft tabular">{formatNumber(trendSummary.totalResolved)}</strong>. El máximo diario fue de{' '}
-                  <strong className="font-semibold text-fg-soft tabular">{formatNumber(trendSummary.peak.tickets)}</strong>{' '}
-                  {trendSummary.peak.tickets === 1 ? 'ticket' : 'tickets'} el {formatTrendDay(trendSummary.peak.name)}.
+                  <strong className="font-semibold text-fg-soft tabular">{formatNumber(trendSummary.totalResolved)}</strong>. El día con más
+                  reportes fue el {formatTrendDay(trendSummary.peak.name)} (
+                  <strong className="font-semibold text-fg-soft tabular">{formatNumber(trendSummary.peak.tickets)}</strong>).
                 </p>
               )}
             </CardContent>
@@ -265,7 +265,7 @@ export default function AnalyticsPage() {
             <CardHeader className="flex-row items-start justify-between gap-3">
               <div>
                 <CardTitle>Activos con más tickets</CardTitle>
-                <CardDescription>Equipos que concentran más reportes en la FIC</CardDescription>
+                <CardDescription>Los que acumulan más reportes</CardDescription>
               </div>
             </CardHeader>
             <CardContent>
@@ -291,15 +291,14 @@ export default function AnalyticsPage() {
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-signal/25 bg-signal/10 text-signal-300">
                   <BrainCircuit className="h-5 w-5" aria-hidden="true" />
                 </span>
-                <CardTitle className="text-lg">Motor predictivo</CardTitle>
+                <CardTitle className="text-lg">Estimación para el próximo mes</CardTitle>
               </div>
               <p className="mt-3 max-w-md text-sm leading-relaxed text-fg-muted">
-                Proyecta la demanda del próximo mes a partir del promedio de tickets creados por mes en el histórico, con un
-                margen del 10 %.
+                Toma el promedio de tickets creados por mes y le suma un 10 %.
               </p>
               <p className="mt-2 max-w-md text-xs leading-relaxed text-fg-faint">
-                Es una referencia para planificar la atención, no un pronóstico exacto: con pocos meses de datos la
-                estimación puede variar.
+                Sirve para planear turnos y compras de repuestos. Con pocos meses de datos el cálculo puede variar
+                bastante.
               </p>
             </div>
 

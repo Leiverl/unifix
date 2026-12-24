@@ -60,7 +60,7 @@ export default function LoginPage() {
     e.preventDefault()
     setError('')
     if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
-      setError('Ingresa un correo institucional válido.')
+      setError('Escribe un correo válido, por ejemplo nombre@utmachala.edu.ec.')
       return
     }
     if (!password) {
@@ -74,7 +74,7 @@ export default function LoginPage() {
       const isStudent = res.user.role === 'STUDENT'
       router.replace(isStudent ? '/tickets' : '/')
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión')
+      setError(err instanceof Error ? err.message : 'No se pudo iniciar sesión. Revisa tus datos e inténtalo otra vez.')
     } finally {
       setLoading(false)
     }
@@ -112,7 +112,7 @@ export default function LoginPage() {
               <span className="text-signal-300">aula por aula.</span>
             </h1>
             <p className="mt-4 max-w-md text-[15px] leading-relaxed text-fg-muted">
-              Reporta una falla sobre el activo exacto, sigue su atención y consulta cómo va la facultad.
+              Reporta la falla sobre el activo exacto y sigue el ticket hasta que se resuelva.
             </p>
 
             {/* Plano de aula: pequeña pieza de ingeniería, no una tarjeta genérica */}
@@ -190,7 +190,7 @@ export default function LoginPage() {
             <div className="rounded-2xl border border-subtle bg-ink-850/90 p-6 shadow-popover sm:p-7">
               <div>
                 <h2 className="font-display text-2xl font-semibold tracking-tight text-fg">Inicia sesión</h2>
-                <p className="mt-1.5 text-sm text-fg-muted">Usa tu cuenta activa del sistema.</p>
+                <p className="mt-1.5 text-sm text-fg-muted">Usa tu cuenta registrada en UniFix TI.</p>
               </div>
 
               <form onSubmit={handleSubmit} className="mt-6 space-y-4" noValidate>
@@ -286,7 +286,7 @@ export default function LoginPage() {
             </div>
 
             <p className="mt-5 text-center text-xs leading-relaxed text-fg-faint">
-              ¿Problemas para entrar? Solicita restablecimiento al administrador del sistema.
+              ¿No puedes entrar? Pide al administrador que te restablezca la contraseña.
             </p>
           </div>
         </section>

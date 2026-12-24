@@ -184,8 +184,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       setUser(updated)
       saveSessionUser(updated)
       setProfileForm((current) => ({ ...current, password: '' }))
-      setProfileFeedback({ type: 'success', text: 'Perfil actualizado correctamente.' })
-      toast({ title: 'Perfil actualizado', variant: 'success' })
+      setProfileFeedback({ type: 'success', text: 'Cambios guardados.' })
+      toast({ title: 'Perfil guardado', variant: 'success' })
     } catch (error) {
       const msg = error instanceof Error ? error.message : 'No se pudo actualizar el perfil.'
       setProfileFeedback({ type: 'error', text: msg })
@@ -200,7 +200,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       await api.markAllNotificationsRead()
       setNotifications((current) => current.map((item) => ({ ...item, read: true })))
       setUnreadCount(0)
-      toast({ title: 'Todo leído', description: 'Todas las notificaciones fueron marcadas como leídas.', variant: 'success' })
+      toast({ title: 'Todo leído', description: 'Marcamos todas las notificaciones como leídas.', variant: 'success' })
     } catch {
       toast({ title: 'No se pudo actualizar', description: 'Intenta nuevamente en unos segundos.', variant: 'error' })
     }
@@ -255,7 +255,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         open={logoutDialogOpen}
         onOpenChange={handleLogoutDialogOpenChange}
         title="Cerrar sesión"
-        description="¿Seguro que quieres salir? Se borrarán tus credenciales locales en este dispositivo."
+        description="¿Cerrar sesión? Tendrás que volver a ingresar tu correo y contraseña."
         confirmLabel="Cerrar sesión"
         cancelLabel="Cancelar"
         variant="danger"
@@ -598,7 +598,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                 <div className="rounded-xl border border-dashed border-border px-4 py-10 text-center">
                   <Bell className="mx-auto h-5 w-5 text-fg-faint" aria-hidden="true" />
                   <p className="mt-2 text-sm font-medium text-fg-soft">Sin notificaciones</p>
-                  <p className="mt-1 text-xs text-fg-muted">Aquí verás la actividad de tus incidentes.</p>
+                  <p className="mt-1 text-xs text-fg-muted">Cuando alguien tome o resuelva un ticket tuyo, te avisamos aquí.</p>
                 </div>
               ) : (
                 <div className="space-y-1.5">

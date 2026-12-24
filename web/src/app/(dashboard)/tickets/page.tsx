@@ -401,8 +401,8 @@ export default function TicketsPage() {
         title={managerMode ? 'Incidentes' : 'Tus reportes'}
         description={
           managerMode
-            ? 'Arrastra las tarjetas entre etapas o abre un incidente para asignarlo y darle seguimiento.'
-            : 'Consulta el estado de las incidencias que registraste en aulas y laboratorios.'
+            ? 'Arrastra las tarjetas entre etapas o abre una para asignarla y cambiar su estado.'
+            : 'Aquí ves el estado de las fallas que reportaste.'
         }
         aside={
           <div className="flex items-center gap-3">
@@ -525,7 +525,7 @@ export default function TicketsPage() {
           className="flex flex-col gap-3 rounded-2xl border border-danger/25 bg-danger/[0.07] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
         >
           <p className="text-sm text-fg-soft">
-            No se pudieron actualizar los incidentes. Se muestran los últimos datos disponibles.
+            No se pudo actualizar la lista. Se muestran los datos de la última carga.
           </p>
           <Button
             variant="ghost"
@@ -575,9 +575,9 @@ export default function TicketsPage() {
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-danger/25 bg-danger/10 text-danger">
                 <AlertTriangle className="h-5 w-5" aria-hidden="true" />
               </span>
-              <p className="mt-3 text-sm font-medium text-fg">No se pudieron cargar los incidentes</p>
+              <p className="mt-3 text-sm font-medium text-fg">No se pudieron cargar los tickets</p>
               <p className="mt-1 max-w-sm text-xs leading-relaxed text-fg-muted">
-                Revisa la conexión con el servidor e inténtalo de nuevo.
+                Revisa tu conexión e inténtalo de nuevo.
               </p>
               <Button size="sm" onClick={() => load(false)} className="mt-4">
                 Reintentar
@@ -589,15 +589,15 @@ export default function TicketsPage() {
                 <TicketIcon className="h-5 w-5" aria-hidden="true" />
               </span>
               <p className="mt-3 text-sm font-medium text-fg-soft">
-                {managerMode ? 'Aún no hay incidentes registrados' : 'Aún no has reportado incidencias'}
+                {managerMode ? 'Todavía no hay tickets' : 'Todavía no has reportado fallas'}
               </p>
               <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
                 {managerMode
-                  ? 'Cuando se reporte una falla en un aula o laboratorio aparecerá en este tablero.'
-                  : 'Cuando registres una incidencia en un aula o laboratorio podrás seguir su avance aquí.'}
+                  ? 'Cuando alguien reporte una falla desde el mapa de un aula, aparecerá en este tablero.'
+                  : 'Abre un aula en el mapa, elige el activo y reporta la falla.'}
               </p>
               <Link href="/classrooms" className={cn(buttonVariants({ size: 'sm' }), 'mt-4')}>
-                Ir a Aulas
+                Ir a aulas
               </Link>
             </div>
           ) : (
@@ -605,7 +605,7 @@ export default function TicketsPage() {
               {filtered.length === 0 && (
                 <div className="mb-4 flex flex-col gap-3 rounded-2xl border border-border bg-ink-900/50 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-sm text-fg-muted">
-                    No hay incidentes que coincidan con la búsqueda.
+                    Ningún ticket coincide con la búsqueda.
                   </p>
                   <Button
                     variant="outline"
@@ -634,7 +634,7 @@ export default function TicketsPage() {
                 ))}
                 {mobileItems.length === 0 && (
                   <div className="rounded-2xl border border-dashed border-border bg-ink-900/40 px-4 py-10 text-center text-sm text-fg-muted">
-                    Sin incidentes en esta etapa
+                    Sin tickets en esta etapa
                   </div>
                 )}
               </div>
@@ -681,7 +681,7 @@ export default function TicketsPage() {
                           ))}
                           {items.length === 0 && (
                             <div className="rounded-xl border border-dashed border-subtle px-3 py-8 text-center text-xs text-fg-faint">
-                              Sin incidentes en esta etapa
+                              Sin tickets en esta etapa
                             </div>
                           )}
                         </div>
@@ -702,8 +702,8 @@ export default function TicketsPage() {
                 <CardTitle>Detalle del incidente</CardTitle>
                 <CardDescription>
                   {managerMode
-                    ? 'Información, asignación y acciones disponibles.'
-                    : 'Información y avance de tu reporte.'}
+                    ? 'Datos del ticket, responsable y acciones.'
+                    : 'Datos de tu reporte y su estado actual.'}
                 </CardDescription>
               </div>
               {selectedTicket && (
@@ -811,7 +811,7 @@ export default function TicketsPage() {
                         Asignación técnica
                       </label>
                       <p className="mt-1 text-[11px] leading-relaxed text-fg-faint">
-                        Elige al técnico responsable. Si el incidente está abierto, pasará a en progreso.
+                        Al asignarlo, si el ticket estaba abierto pasa a «En progreso».
                       </p>
                       <div className="mt-3 space-y-2.5">
                         <Select
@@ -915,7 +915,7 @@ export default function TicketsPage() {
                     <div className="flex items-start gap-2.5 rounded-xl border border-info/20 bg-info/[0.06] px-3.5 py-3 text-xs leading-relaxed text-fg-soft">
                       <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-info" aria-hidden="true" />
                       <p>
-                        Vista de solo lectura. El equipo técnico es quien actualiza el estado de tus reportes.
+                        Solo lectura. El equipo técnico es quien cambia el estado de tus reportes.
                       </p>
                     </div>
                   )}
@@ -927,7 +927,7 @@ export default function TicketsPage() {
                   </span>
                   <p className="mt-3 text-sm font-medium text-fg-soft">Ningún incidente seleccionado</p>
                   <p className="mt-1 max-w-[240px] text-xs leading-relaxed text-fg-muted">
-                    Elige una tarjeta del tablero para revisar su detalle y las acciones disponibles.
+                    Elige un ticket del tablero para ver su detalle y las acciones.
                   </p>
                 </div>
               )}

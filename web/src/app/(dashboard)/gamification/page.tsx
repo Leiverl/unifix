@@ -231,14 +231,14 @@ export default function GamificationPage() {
     <div className="space-y-6">
       <PageIntro
         title="Logros y ranking"
-        description="Puntos, niveles e insignias de estudiantes y técnicos que participan en la operación de la FIC."
+        description="Puntos e insignias de estudiantes y técnicos."
       />
 
       <div className="flex items-start gap-2.5 rounded-2xl border border-border bg-card px-4 py-3 text-sm leading-relaxed text-fg-muted">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-signal-300" aria-hidden="true" />
         <p>
-          El ranking se ordena por los puntos registrados en cada perfil; en los técnicos se muestra además cuántos
-          tickets resueltos o cerrados tienen asignados.
+          El orden usa los puntos guardados en cada perfil. En técnicos también se muestran los tickets resueltos o
+          cerrados que tienen asignados.
         </p>
       </div>
 
@@ -272,7 +272,7 @@ export default function GamificationPage() {
           </span>
           <p className="mt-4 font-display text-lg font-semibold text-fg">No se pudo cargar el ranking</p>
           <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-fg-muted">
-            Revisa la conexión con el servidor e inténtalo de nuevo.
+            Revisa tu conexión e inténtalo de nuevo.
           </p>
           <Button className="mt-5" onClick={() => load()}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -284,9 +284,9 @@ export default function GamificationPage() {
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-border bg-raised text-fg-faint">
             <Trophy className="h-5 w-5" aria-hidden="true" />
           </span>
-          <p className="mt-4 font-display text-lg font-semibold text-fg">Todavía no hay datos en el ranking</p>
+          <p className="mt-4 font-display text-lg font-semibold text-fg">Todavía no hay usuarios en el ranking</p>
           <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-fg-muted">
-            Cuando existan usuarios activos con puntos registrados aparecerán en esta sección.
+            Cuando haya cuentas activas con puntos registrados van a aparecer aquí.
           </p>
           <Link href="/tickets" className={cn(buttonVariants({ size: 'sm' }), 'mt-5')}>
             Ir a incidentes
@@ -369,7 +369,7 @@ export default function GamificationPage() {
               <CardHeader className="flex-row items-start justify-between gap-3">
                 <div>
                   <CardTitle>Ranking estudiantil</CardTitle>
-                  <CardDescription>Estudiantes activos ordenados por puntos acumulados.</CardDescription>
+                  <CardDescription>Estudiantes activos, de mayor a menor puntaje.</CardDescription>
                 </div>
                 <Badge variant="secondary" className="mt-0.5 shrink-0 font-mono tabular">
                   {students.length}
@@ -488,7 +488,7 @@ export default function GamificationPage() {
               <CardHeader className="flex-row items-start justify-between gap-3">
                 <div>
                   <CardTitle>Técnicos destacados</CardTitle>
-                  <CardDescription>Puntos acumulados y tickets resueltos o cerrados asignados.</CardDescription>
+                  <CardDescription>Puntos y tickets resueltos o cerrados asignados.</CardDescription>
                 </div>
                 <Badge variant="secondary" className="mt-0.5 shrink-0 font-mono tabular">
                   {technicians.length}

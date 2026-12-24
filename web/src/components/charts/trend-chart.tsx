@@ -53,8 +53,8 @@ export function TrendChart({ data, height = 280 }: TrendChartProps) {
   if (!series.length) {
     return (
       <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-border py-14 text-center" style={{ minHeight: height }}>
-        <p className="text-sm font-medium text-fg-soft">Sin actividad todavía</p>
-        <p className="mt-1 text-xs text-fg-muted">Cuando se registren tickets aparecerán aquí.</p>
+        <p className="text-sm font-medium text-fg-soft">Sin actividad en el periodo</p>
+        <p className="mt-1 text-xs text-fg-muted">Cuando se registren tickets, la línea aparece aquí.</p>
       </div>
     )
   }

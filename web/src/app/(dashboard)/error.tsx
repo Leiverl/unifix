@@ -11,7 +11,7 @@ export default function DashboardError({ error, reset }: { error: Error; reset: 
       </div>
       <h2 className="mt-5 font-display text-xl font-semibold tracking-tight text-fg">Algo salió mal</h2>
       <p className="mt-2 max-w-md text-sm leading-relaxed text-fg-muted">
-        No pudimos cargar esta sección. Intenta de nuevo; si el problema continúa, recarga la página.
+        Algo falló al cargar esta sección. Prueba otra vez; si sigue igual, recarga la página.
       </p>
       {process.env.NODE_ENV !== 'production' && error?.message ? (
         <p className="mt-2 max-w-md font-mono text-[11px] text-fg-faint">{error.message}</p>

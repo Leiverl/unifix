@@ -56,7 +56,7 @@ export default function ProfileScreen() {
   }, [])
 
   async function handleLogout() {
-    Alert.alert('Cerrar sesión', '¿Estás seguro?', [
+    Alert.alert('Cerrar sesión', '¿Quieres salir de tu cuenta?', [
       { text: 'Cancelar', style: 'cancel' },
       {
         text: 'Cerrar sesión',
@@ -82,7 +82,7 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <ScreenHeader eyebrow="Perfil" title="Tu cuenta" subtitle="Consulta tus puntos, nivel y accesos actuales." />
+      <ScreenHeader eyebrow="Perfil" title="Tu cuenta" subtitle="Tus puntos, nivel y datos de la cuenta." />
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
       <View style={styles.profileHeader}>
         <View style={styles.avatar}>

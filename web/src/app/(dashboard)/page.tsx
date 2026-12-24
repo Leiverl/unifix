@@ -122,14 +122,14 @@ export default function DashboardPage() {
       <section className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-0">
           <h1 className="font-display text-[26px] font-semibold leading-[1.1] tracking-tight text-fg sm:text-[32px]">
-            {analyticsEnabled ? 'Estado de la infraestructura.' : 'Tus reportes y su avance.'}
+            {analyticsEnabled ? 'Así está la FIC hoy.' : 'Tus reportes y su avance.'}
           </h1>
           <p className="mt-2 max-w-xl text-sm leading-relaxed text-fg-muted">
             {state.loading && !state.kpis
-              ? 'Revisando el estado de la FIC…'
+              ? 'Revisando los datos de la FIC…'
               : analyticsEnabled
                 ? `Hola${greetingName ? `, ${greetingName}` : ''}. Hay ${state.kpis?.activeTickets ?? 0} tickets activos${state.kpis?.urgentPending ? ` y ${state.kpis.urgentPending} críticos por atender` : ''}.`
-                : `Hola${greetingName ? `, ${greetingName}` : ''}. Tienes ${state.kpis?.activeTickets ?? 0} reportes activos; aquí ves cómo avanzan.`}
+                : `Hola${greetingName ? `, ${greetingName}` : ''}. Tienes ${state.kpis?.activeTickets ?? 0} reportes activos.`}
           </p>
         </div>
 
@@ -154,7 +154,7 @@ export default function DashboardPage() {
 
       {state.error && (
         <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-danger/25 bg-danger/[0.07] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-sm text-fg-soft">No se pudieron actualizar los datos del panel.</p>
+          <p className="text-sm text-fg-soft">No se pudo actualizar el panel. Revisa tu conexión e inténtalo de nuevo.</p>
           <button
             type="button"
             onClick={() => load()}
@@ -191,7 +191,7 @@ export default function DashboardPage() {
         <Card className="lg:col-span-3">
           <CardHeader>
             <CardTitle>{analyticsEnabled ? 'Actividad de incidentes' : 'Tus reportes en el tiempo'}</CardTitle>
-            <CardDescription>{analyticsEnabled ? 'Reportados y resueltos en el periodo reciente' : 'Evolución de tus reportes'}</CardDescription>
+            <CardDescription>{analyticsEnabled ? 'Reportados y resueltos en los últimos 30 días' : 'Cómo han avanzado tus reportes'}</CardDescription>
           </CardHeader>
           <CardContent>
             {state.loading ? <Skeleton className="h-[280px] w-full" /> : <TrendChart data={state.trends} />}
@@ -202,7 +202,7 @@ export default function DashboardPage() {
           <CardHeader className="flex-row items-start justify-between gap-3">
             <div>
               <CardTitle>{analyticsEnabled ? 'Activos que más fallan' : 'Tus activos más reportados'}</CardTitle>
-              <CardDescription>{analyticsEnabled ? 'Activos que concentran más tickets en la FIC' : 'Según tus incidencias registradas'}</CardDescription>
+              <CardDescription>{analyticsEnabled ? 'Equipos con más reportes acumulados' : 'Los activos que más has reportado'}</CardDescription>
             </div>
           </CardHeader>
           <CardContent>
@@ -222,7 +222,7 @@ export default function DashboardPage() {
         <CardHeader className="flex-row items-center justify-between gap-4">
           <div>
             <CardTitle>{analyticsEnabled ? 'Incidentes recientes' : 'Tus últimos reportes'}</CardTitle>
-            <CardDescription>{analyticsEnabled ? 'Últimos tickets registrados en el sistema' : 'Tus incidentes más recientes'}</CardDescription>
+            <CardDescription>{analyticsEnabled ? 'Los últimos tickets registrados, con su estado actual' : 'Tus incidentes más recientes'}</CardDescription>
           </div>
           <Link
             href="/tickets"
@@ -241,9 +241,9 @@ export default function DashboardPage() {
               <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-subtle bg-ink-800 text-fg-faint">
                 <Ticket className="h-5 w-5" aria-hidden="true" />
               </span>
-              <p className="mt-3 text-sm font-medium text-fg-soft">Aún no hay reportes</p>
+              <p className="mt-3 text-sm font-medium text-fg-soft">Todavía no hay tickets</p>
               <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
-                Cuando registres una incidencia en un aula o laboratorio aparecerá aquí.
+                Abre un aula en el mapa, elige el activo que falla y reporta la incidencia.
               </p>
               <Link
                 href="/classrooms"

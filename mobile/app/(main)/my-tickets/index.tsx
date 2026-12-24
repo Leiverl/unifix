@@ -68,7 +68,7 @@ export default function MyTicketsScreen() {
       setTickets((current) => current.map((item) => item.id === ticket.id ? updated : item))
       setSelectedTicket(updated)
     } catch {
-      Alert.alert('Error', 'No se pudo actualizar el ticket')
+      Alert.alert('Error', 'No se pudo cambiar el estado del ticket. Inténtalo de nuevo.')
     }
   }
 
@@ -79,7 +79,7 @@ export default function MyTicketsScreen() {
       <ScreenHeader
         eyebrow="Incidentes"
         title={isManager ? 'Operacion de tickets' : 'Mis tickets'}
-        subtitle={isManager ? 'Consulta, toma y cierra incidencias desde una sola bandeja.' : 'Revisa el estado de tus reportes y abre el detalle cuando lo necesites.'}
+        subtitle={isManager ? 'Toma tickets pendientes y cámbialos de estado.' : 'Toca un reporte para ver su detalle.'}
         right={<Text style={styles.headerCount}>{tickets.length}</Text>}
       />
 

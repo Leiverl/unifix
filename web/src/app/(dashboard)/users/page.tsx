@@ -154,8 +154,8 @@ export default function UsersPage() {
     <RoleGuard route="/users" roles={['ADMIN']}>
       <div className="space-y-6">
         <PageIntro
-          title="Quiénes sostienen la operación"
-          description="Cuentas con acceso al sistema, su rol y la actividad acumulada en la plataforma."
+          title="Usuarios"
+          description="Cuentas con acceso a UniFix TI, su rol y su actividad."
           aside={
             <Button variant="outline" size="sm" onClick={() => load(true)} disabled={refreshing || loading} className="h-9">
               <RefreshCw className={cn('h-3.5 w-3.5', refreshing && 'animate-spin-slow')} aria-hidden="true" />
@@ -169,9 +169,9 @@ export default function UsersPage() {
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-danger/25 bg-danger/10 text-danger">
               <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </span>
-            <p className="mt-4 font-display text-lg font-semibold text-fg">No se pudo cargar el directorio</p>
+            <p className="mt-4 font-display text-lg font-semibold text-fg">No se pudo cargar la lista de usuarios</p>
             <p className="mt-1.5 max-w-sm text-sm leading-relaxed text-fg-muted">
-              Revisa la conexión con el servidor e inténtalo de nuevo.
+              Revisa tu conexión e inténtalo de nuevo.
             </p>
             <Button className="mt-5" onClick={() => load()} disabled={loading}>
               <RefreshCw className={cn('h-4 w-4', loading && 'animate-spin-slow')} aria-hidden="true" />
@@ -185,7 +185,7 @@ export default function UsersPage() {
                 role="alert"
                 className="flex flex-col gap-3 rounded-2xl border border-danger/25 bg-danger/[0.07] px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
               >
-                <p className="text-sm text-fg-soft">No se pudo actualizar el directorio. Se muestran los últimos datos disponibles.</p>
+                <p className="text-sm text-fg-soft">No se pudo actualizar la lista. Se muestran los datos de la última carga.</p>
                 <Button variant="link" size="sm" onClick={() => load(true)} className="self-start px-0 sm:self-auto">
                   Reintentar
                 </Button>
@@ -197,10 +197,10 @@ export default function UsersPage() {
               label="Resumen de usuarios"
               loading={loading}
               items={[
-                { label: 'Total de usuarios', value: formatNumber(summary.total), hint: 'Cuentas registradas en el sistema', tone: 'signal' },
-                { label: 'Administradores', value: formatNumber(summary.admins), hint: 'Gobierno y configuración', tone: 'ok' },
-                { label: 'Técnicos', value: formatNumber(summary.technicians), hint: 'Perfiles de soporte', tone: 'info' },
-                { label: 'Estudiantes', value: formatNumber(summary.students), hint: 'Cuentas con rol de estudiante', tone: 'neutral' },
+                { label: 'Total de usuarios', value: formatNumber(summary.total), hint: 'Cuentas creadas hasta hoy', tone: 'signal' },
+                { label: 'Administradores', value: formatNumber(summary.admins), hint: 'Acceso total al sistema', tone: 'ok' },
+                { label: 'Técnicos', value: formatNumber(summary.technicians), hint: 'Atienden los tickets', tone: 'info' },
+                { label: 'Estudiantes', value: formatNumber(summary.students), hint: 'Reportan incidencias', tone: 'neutral' },
               ]}
             />
 
@@ -208,8 +208,8 @@ export default function UsersPage() {
             <Card className="min-w-0">
               <CardHeader className="gap-4 border-b border-subtle pb-5">
                 <div>
-                  <CardTitle>Directorio de usuarios</CardTitle>
-                  <CardDescription>Consulta y filtra las cuentas registradas. Esta vista es de solo lectura.</CardDescription>
+                  <CardTitle>Lista de usuarios</CardTitle>
+                  <CardDescription>Busca por nombre o correo y filtra por rol. La vista es de solo lectura.</CardDescription>
                 </div>
 
                 <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -298,12 +298,12 @@ export default function UsersPage() {
                       )}
                     </span>
                     <p className="mt-3 text-sm font-medium text-fg-soft">
-                      {users.length === 0 ? 'Aún no hay usuarios registrados' : 'Sin coincidencias'}
+                      {users.length === 0 ? 'Todavía no hay usuarios' : 'Ningún usuario coincide'}
                     </p>
                     <p className="mt-1 max-w-xs text-xs leading-relaxed text-fg-muted">
                       {users.length === 0
-                        ? 'Cuando se cree una cuenta aparecerá en este directorio.'
-                        : 'Prueba con otro nombre o correo, o cambia el filtro de rol.'}
+                        ? 'Cuando se cree una cuenta va a aparecer aquí.'
+                        : 'Prueba con otro nombre, correo o rol.'}
                     </p>
                     {users.length === 0 ? (
                       <Button variant="outline" size="sm" className="mt-4" onClick={() => load()}>

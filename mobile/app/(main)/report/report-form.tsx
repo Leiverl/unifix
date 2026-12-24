@@ -30,7 +30,7 @@ export default function ReportFormScreen() {
   async function handleVoiceInput() {
     setRecording(true)
     try {
-      Alert.alert('Entrada de voz', 'El reconocimiento de voz quedo pendiente. Usa el campo de texto por ahora.')
+      Alert.alert('Entrada de voz', 'El reconocimiento de voz quedó pendiente. Usa el campo de texto por ahora.')
     } finally {
       setRecording(false)
     }
@@ -38,7 +38,7 @@ export default function ReportFormScreen() {
 
   async function handleSubmit() {
     if (!title || !description) {
-      Alert.alert('Error', 'Completa el titulo y la descripcion')
+      Alert.alert('Error', 'Completa el título y la descripción.')
       return
     }
 
@@ -53,11 +53,11 @@ export default function ReportFormScreen() {
         photo: photo ? { uri: photo } : undefined,
       })
 
-      Alert.alert('Reporte enviado', 'Tu incidencia fue registrada correctamente.', [
+      Alert.alert('Reporte enviado', 'La incidencia quedó registrada.', [
         { text: 'Ver mis tickets', onPress: () => router.replace('/(main)/my-tickets') },
       ])
     } catch (e: any) {
-      Alert.alert('Error', e.message || 'No se pudo enviar el reporte')
+      Alert.alert('Error', e.message || 'No se pudo enviar el reporte. Revisa tu conexión.')
     } finally {
       setLoading(false)
     }
@@ -68,7 +68,7 @@ export default function ReportFormScreen() {
       <ScreenHeader
         eyebrow="Registrar incidencia"
         title={assetName || 'Activo seleccionado'}
-        subtitle="Describe el problema con claridad para acelerar la atencion tecnica."
+        subtitle="Cuenta qué falla y desde cuándo. El aula y el activo ya están seleccionados."
       />
 
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>

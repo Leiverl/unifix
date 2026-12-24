@@ -12,7 +12,7 @@ export default function NotFound() {
         <p className="mt-6 font-mono text-[11px] uppercase tracking-[0.2em] text-fg-faint">Error 404</p>
         <h1 className="mt-2 font-display text-4xl font-semibold tracking-tight text-fg sm:text-5xl">Página no encontrada</h1>
         <p className="mx-auto mt-3 max-w-sm text-sm leading-relaxed text-fg-muted">
-          La dirección que abriste no existe o fue movida. Vuelve al panel para seguir donde estabas.
+          La dirección no existe o cambió de lugar. Vuelve al inicio para seguir navegando.
         </p>
         <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
           <Link

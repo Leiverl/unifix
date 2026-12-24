@@ -72,7 +72,7 @@ export default function MainLayout() {
   }, [user])
 
   if (loading) {
-    return <LoadingState label="Preparando tu espacio..." />
+    return <LoadingState label="Cargando…" />
   }
 
   const role = user?.role || 'STUDENT'
