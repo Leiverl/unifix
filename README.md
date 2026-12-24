@@ -462,4 +462,6 @@ unifix_ti/
 
 ## Licencia
 
+MIT. Revisa [`LICENSE`](LICENSE).
+
 Proyecto académico para INNOVA UTMACH 2026.
